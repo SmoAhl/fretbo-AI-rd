@@ -7,7 +7,7 @@ Use this index to find the document that owns the information you need. [Project
 | Task | Start here | Continue with |
 | --- | --- | --- |
 | Understand what works today | [Project status](STATUS.md) | The relevant engine contract below. |
-| Review the planned standalone interface | [UI v1 roadmap](ui/README.md) | [Interactive fretboard ExecPlan](../plans/interactive-fretboard.md) for milestones 1–2. |
+| Review the planned standalone interface | [UI v1 roadmap](ui/README.md) | [Interactive fretboard](../plans/interactive-fretboard.md) for milestones 1–2 and [Notes explorer](../plans/notes-explorer.md) for milestone 3. |
 | Learn the implementation | [Onboarding](onboarding/README.md) | Its algorithm chapters and [worked examples](onboarding/end-to-end-examples.md). |
 | Use a domain capability | [Music Theory](MUSIC_THEORY_V1.md), [Fretboard](FRETBOARD_V1.md), [Playability](PLAYABILITY_V1.md) | Linked implementation and tests. |
 | Understand musical or instrument rules | [Music Theory Reference](MUSIC_THEORY_REFERENCE.md), [Fretboard Reference](FRETBOARD_REFERENCE.md), [Playability Reference](PLAYABILITY_REFERENCE.md) | Relevant contract to distinguish knowledge from implemented support. |

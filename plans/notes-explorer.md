@@ -1,0 +1,106 @@
+# UI v1 Milestone 3 — Notes explorer
+
+
+This draft follows the [ExecPlan protocol](../.agent/PLANS.md). It is ready for developer review. Implementation begins in a separate coding chat after authorization.
+
+## Purpose / Big Picture
+
+
+A guitarist can find one note everywhere on the neck, reveal all 108 locations, and inspect individual pitches. The public entry point is `/`. The [UI roadmap](../docs/ui/README.md) records approval of the interactive board through Milestone 2. This effort covers its Notes explorer only.
+
+## Progress
+
+
+- [x] 2026-12-09T09:27Z — Recorded the selector and display choices and prepared four proposed review tasks.
+- [ ] Developer reviews the whole plan and accepts it or requests changes.
+- [ ] Implement and review each authorized task in order. Record the actual evidence and developer approval after each.
+- [ ] Record Milestone 3 sign-off in the roadmap and update the [capability overview](../docs/STATUS.md).
+
+## Surprises & Discoveries
+
+
+The public board mounts two SVGs for responsive layout. Anchor assertions to the visible board. All 108 hit targets already exist on an empty board, so counting buttons cannot prove that Show All Notes works. Open-string highlights use the six permanent tuning labels at the nut.
+
+## Decision Log
+
+
+On 2026-12-09 the developer chose one compact selector. It starts at **No overlay** and ultimately offers each of the 12 pitch classes once plus **Show All Notes**.
+
+The developer chose note names alone as the board default. **Label octave number** adds the register to board labels. The inspector always identifies the full registered note.
+
+The developer chose to show the preferred spelling in the selector. Changing from sharps to flats renames C♯ to D♭ while preserving the active pitch class and all selected addresses. This plan proposes retaining the existing sharp spelling default.
+
+## Outcomes & Retrospective
+
+
+Planning evidence comes from source, tests and the approved roadmap. Milestone 3 behavior and browser checks are pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
+
+## Context and Orientation
+
+
+[The page shell](../app/page.tsx) hosts the [client workbench](../app/fretboard-workbench.tsx), which defines the six-string, 17-fret board once. Its sparse and dense review routes are existing fixtures. Manual selection stores string ID and fret. Equal pitches at different addresses can be selected independently. The public board currently formats selected markers and inspector rows with the same registered text. Its cell names and nut labels are computed before rendering.
+
+The [Fretboard contract](../docs/FRETBOARD_V1.md) owns the addresses of pitch matches. The [Music Theory contract](../docs/MUSIC_THEORY_V1.md) owns note spelling and formatting. Following D017, D022 and D054 in the [decision log](../docs/DECISIONS.md), React owns the query and preferences and SVG draws the results. A query change clears manual selections. Moving focus, changing a preference, or clearing manual selections preserves the query.
+
+## Plan of Work
+
+
+**Task 1 — Find one pitch class.** On the public board, provide a labeled compact selector for No overlay and the twelve pitch classes. Use the existing sharp default and note-only board labels. Keep tuning visible at the nut. Render the union of query matches and manually selected addresses, with one marker per address. Make manual selection distinguishable from an overlay match and keyboard focus distinguishable from both. The inspector lists only manual selections. Keep the existing review fixtures available.
+
+**Review 1.** Choose E and compare the entire highlighted address set against the Fretboard Engine on the shared board. Both open E strings must be highlighted. Tap high E fret 1 outside the overlay. Its marker reads F and its inspector row reads F4. Select an E inside the overlay too. Clear selection: the F marker disappears and every E remains. Pick a location again, change to F, and verify that the inspector clears and only F matches remain. Returning to No overlay restores manual exploration. Verify keyboard access to the selector and board on the public page.
+
+**Task 2 — Show All Notes.** Add the final selector option and derive all addresses from the same board. Reuse Task 1 selection behavior. **Review 2.** On the visible board compare the rendered address set with all six strings at frets 0–17. Expect six active nut labels and 102 fretted labels, each address once. On high E, fret 17 reads A and the inspector reads A5. Clearing selection leaves all 108 locations highlighted. Switching to one pitch class clears the selection and replaces the overlay.
+
+**Task 3 — Switch between sharps and flats.** Apply one spelling preference to selector options, visible note labels, cell names and inspector rows. Keep query identity independent of its text. **Review 3.** Choose C♯ and select B-string fret 2. Switch to flats. The selector and marker show D♭, the inspector shows D♭4, and the same cell remains pressed. Verify the complete highlighted address set is identical before and after the switch. Switch back to sharps and check the same location again.
+
+**Task 4 — Toggle octave numbers and review the milestone.** Add the Label octave number control, initially off. Apply it to board note labels, including open strings. Keep the inspector and accessible cell names registered in both settings. **Review 4.** In Show All Notes, select high E fret 17. Toggle octave numbers on and off: A → A5 → A. The inspector stays at A5 and the selection and overlay survive both changes. Review legibility at the nut and frets 1, 12 and 17 on desktop and a landscape phone, including an accidental with an octave. Record sign-off only after the developer reviews the rendered result.
+
+## Concrete Steps
+
+
+Work from the repository root. Start each authorized task with `git status --short --branch`. Inspect the current diff and the last approved checkpoint. For the first task, add a focused `e2e/notes-explorer.spec.ts`; extend it at later checkpoints. Run `npm run test:e2e -- e2e/notes-explorer.spec.ts` and `npm run typecheck`. The expected outcome is that the current task's cases pass.
+
+Inspect existing public-board assertions, especially [free selection](../e2e/free-selection.spec.ts), where the old marker default is E4. Update assertions affected by an agreed display change while preserving checks for independent selection and full inspector text. Run affected existing specs by actual path. Use focused Vitest cases for pure mapping or formatting logic introduced by a task. Run `git diff --check` and inspect new files directly. Report actual commands, results, rendered examples and gaps.
+
+## Validation and Acceptance
+
+
+Use the four review scenarios above on the normal route. Review at 1280 × 800 and 844 × 390. Keep existing portrait keyboard behavior, local scrolling and single board tab stop intact. Scope checks to the visible SVG, compare addresses rather than counts alone, and distinguish accessible pressed state from overlay membership. Use the existing board configuration in search comparisons. The developer reviews each diff and rendered behavior before the next task.
+
+## Idempotence and Recovery
+
+
+Reload the public page to restore the initial state. Each scenario can then be repeated. When a check fails, inspect the failing action and retained Playwright trace if available. Resume the same task from the working diff and last reviewed checkpoint.
+
+## Artifacts and Notes
+
+
+Record browser observations, command results and approval dates here as tasks land. Link milestone evidence from the roadmap at sign-off. Leave capability status at Milestone 2 until new behavior has been delivered.
+
+## Interfaces and Dependencies
+
+
+Use `findPitchClassLocations(board, pitchClass)` for a single query. The [note data helper](../app/note-label-data.ts) already uses `registeredPitchAtLocation` and `noteFromRegisteredPitch`. Use `spellingFromPitchClass` for option names, `formatNoteSpelling` for short labels and `formatRegisteredNote` for registered text. Preserve SVG geometry and address-based event handling. The plan requires no new package or domain API.
+
+Revision note — 2026-12-09. Expanded the planning brief into a draft ExecPlan after the developer chose the selector behavior and requested reviewable implementation tasks.
+
+## Proposed implementation prompt
+
+
+For use after plan approval, in the separate coding chat:
+
+```text
+Implement Task 1 only in plans/notes-explorer.md following AGENTS.md. On /, add
+one labeled compact selector for No overlay and the 12 pitch classes. Use the
+workbench's shared board and Fretboard search for addresses, and Music Theory
+for labels. Use sharps and note-only board labels, with registered inspector
+and accessible cell text. Preserve free selection, focus and review fixtures.
+
+Meet Review 1, including the E overlay, an out-of-overlay F4 selection, clear
+and query replacement. Add e2e/notes-explorer.spec.ts, run it with
+npm run test:e2e -- e2e/notes-explorer.spec.ts, run typecheck and affected
+existing checks. Show the public result at desktop and landscape phone sizes.
+Update this plan with evidence, report changed files and actual check results,
+then stop for developer review. Show All Notes and preference controls belong
+to later tasks. Leave staging and committing to the developer.
+```
