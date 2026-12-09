@@ -15,8 +15,8 @@ This document owns system boundaries, data flow and open architectural questions
 | Music Theory | Musical identity, pitch/register/spelling, intervals, collections, formulas, descriptions, supplied voicings and analysis. No instrument or finger assignments. |
 | Fretboard | Explicit string IDs, physical positions, registered tuning, available frets and pitch-location mapping. Location alternatives do not establish a simultaneous chord. |
 | Playability | Reusable geometry and finger contacts, concrete validation, bounded template search, musical matching and reviewed-pattern support. General solving and ergonomic ranking are not implemented. |
-| Application (Next.js) | Supplies the static workbench's board configuration and review locations, and coordinates the domain calls that produce displayed labels. Interactive state and its execution placement remain open. |
-| UI and renderer (React) | Present results and capture interaction. The static SVG fretboard draws strings, wires and labels. See the [UI roadmap](ui/README.md) for milestone scope. |
+| Application (Next.js) | The page passes the review mode to the React workbench, which owns the board configuration and manual selection state and coordinates domain calls for labels. |
+| UI and renderer (React) | Present results and capture interaction. The SVG draws the neck and labels and emits string/fret addresses from full-cell click targets. See the [UI roadmap](ui/README.md) for milestone scope. |
 | Later AI integration | Interprets intent and orchestrates the same capabilities as direct application interaction. It does not own musical rules. |
 | Later audio and evaluation | Make results audible and assess complete outcomes without replacing domain validation. |
 

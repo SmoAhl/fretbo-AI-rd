@@ -29,7 +29,7 @@ async function checkNeck(page: Page, width: number, height: number) {
   expect(Math.abs(bone.bottom - shape.bottom)).toBeLessThan(0.5);
   const middleX = bone.left + bone.width / 2;
   expect(await nut.evaluate((el, x) =>
-    el.ownerDocument.elementFromPoint(x, el.getBoundingClientRect().top + 2) === el, middleX)).toBe(true);
+    el.ownerDocument.elementsFromPoint(x, el.getBoundingClientRect().top + 2).includes(el), middleX)).toBe(true);
   const lines = svg.locator("line");
   await expect(lines).toHaveCount(24);
   const fretWires = svg.locator("[data-fret-wire]");
@@ -91,7 +91,7 @@ async function checkNeck(page: Page, width: number, height: number) {
     previousBottom = disk.bottom;
     expect(bounds.height).toBe(0);
     expect(await line.evaluate((el, x) =>
-      el.ownerDocument.elementFromPoint(x, el.getBoundingClientRect().top) === el, middleX)).toBe(true);
+      el.ownerDocument.elementsFromPoint(x, el.getBoundingClientRect().top).includes(el), middleX)).toBe(true);
   }
   // SVG coordinates scale uniformly. Allow half a CSS pixel for layout rounding.
   expect(Math.abs(frame.height - 240 * scale)).toBeLessThan(0.5);

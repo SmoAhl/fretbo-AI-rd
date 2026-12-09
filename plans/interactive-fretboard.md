@@ -20,9 +20,9 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 implementation has not started. Review each task before advancing.
+Milestone 2 is in progress. Task 1 is ready for developer review.
 
-- [ ] Task 1 — Click a full cell to toggle its note label.
+- [ ] 2026-12-09T08:28Z — Task 1 implemented and browser-verified. Developer approval is pending.
 - [ ] Task 2 — Inspect and clear manual selections.
 - [ ] Task 3 — Navigate and toggle with the keyboard.
 - [ ] Task 4 — Verify mouse and touch targets on a dense board.
@@ -61,6 +61,9 @@ Deferred follow-up - Label octave number toggle belongs to the later label-prefe
 2026-11-23, project owner: Use one keyboard tab stop and retain each selection's physical identity. This makes 108 locations navigable and allows independent selections on the same string or at the same sounding pitch.
 
 ## Outcomes & Retrospective
+
+
+2026-12-09 — Task 1 adds mouse selection on the normal page using shared SVG cell bounds and React state keyed by string ID and fret. At 1280 × 800, Chromium clicked the nut on high E and near the left wire of B-string fret 5. Both showed E4, each toggled independently, and reloading cleared selection. Capture: `.local/neck-review/selected-e4-pair.png`. The sandbox could not launch Chromium and its preview held port 3100. After stopping that preview, `npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts` passed all 8 tests with installed Chromium in 27.7 s. `npm run typecheck` and `git diff --check` passed. The click test sampled the two specified addresses. Developer review is pending.
 
 
 2026-11-26 — Milestone 1 closed after visual review at 1280 × 800 and 844 × 390. Each view shows one tuning label per string. The sparse fixture highlights two open strings and nine fretted notes. The dense fixture highlights all 108 locations. The developer accepted label readability and marker placement at frets 1, 12 and 17. On the phone, the sparse and dense boards scroll horizontally within the page so the number 17 and both bounding wires can be seen together. The final geometry check passed all five focused Vitest tests. The implementation run recorded below passed all seven Chromium tests and typecheck.
