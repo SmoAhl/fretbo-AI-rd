@@ -19,7 +19,14 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] Developer accepted fret wires and tuning labels. UI v1 phone review uses landscape orientation.
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
-- [ ] Milestone 2 — NOT STARTED. Implement free selection and inspection; complete the interaction review with the developer.
+
+Milestone 2 implementation has not started. Review each task before advancing.
+
+- [ ] Task 1 — Click a full cell to toggle its note label.
+- [ ] Task 2 — Inspect and clear manual selections.
+- [ ] Task 3 — Navigate and toggle with the keyboard.
+- [ ] Task 4 — Verify mouse and touch targets on a dense board.
+- [ ] Task 5 — Review the interaction evidence and record developer sign-off.
 
 ## Surprises & Discoveries
 
@@ -110,7 +117,7 @@ Rendered fret widths for 1, 12 and 17 were 53.85 / 47.92 / 45.23 CSS px at 1280 
 
 ## Context and Orientation
 
-At planning time `app/page.tsx` is a placeholder, with layout and styling in `app/layout.tsx` and `app/globals.css`. [D014–D018](../docs/DECISIONS.md#d014-react-for-application-ui-and-interaction) establish React, Next.js, generic controls and custom SVG in one application package. The [architecture](../docs/ARCHITECTURE.md) keeps musical and instrument rules independent of that stack.
+The Milestone 2 baseline is `c5be68e` on `codex/interactive-fretboard`. [The page](../app/page.tsx) configures the board once and renders the approved static SVG on `/`, with sparse and dense fixtures available by query parameter. [Cell geometry](../app/note-label-layout.ts) supplies the full bounds and marker center for each address. [Note-label data](../app/note-label-data.ts) resolves the address through Fretboard and formats its registered note through Music Theory. [D014–D018](../docs/DECISIONS.md#d014-react-for-application-ui-and-interaction) and the [architecture](../docs/ARCHITECTURE.md) establish the React, Next.js and SVG boundaries.
 
 The nut is the boundary before fret 1. Position 0 represents a sounding open string. In standard tuning strings 6 to 1 sound E2, A2, D3, G3, B3 and E4. Display string 1 (high E) at the top and the nut on the left. A fret space is the area between adjacent wires, with the nut serving as the first boundary. Each of six strings has 18 locations, giving 108 distinct string/fret addresses.
 
@@ -123,18 +130,23 @@ Make spacing configurable in presentation code. Establish enough width at the na
 
 **Checkpoint 1 — before starting interaction.** Show the developer an empty board, sparse open/edge markers and a dense fixture. At frets 1, 12 and 17 compare label clearance, centers and target boundaries on desktop and at phone width. Walk from one input location through its wire coordinates to its rendered marker and hit area. Report the chosen taper, first/last fret widths and the observed tradeoff between guitar proportions, readability, touch targets and scrolling. Record feedback and resolve or explicitly agree on any change before starting milestone 2.
 
-**Milestone 2 — Free selection and inspection.** Add client-side selection state, Clear selection and an inspector listing string, fret, note and octave. Toggle by string ID and fret. Permit multiple selections per string and distinct locations for one registered pitch. Use the entire cell even where there is no marker. Draw focus and selection independently. Clear removes all manual selections; later generated overlays will have their own state.
+### Milestone 2 — Free selection and inspection
 
-Use roving tabindex: one location has tabIndex 0 and the other 107 have -1. Tab and Shift+Tab enter or leave the board. Left/right move one fret including the open column, up/down move to the adjacent physical string, and movement stops at the edges. Moving focus alone preserves selections. Reveal the entire newly focused cell when it leaves the visible area. Enter and Space toggle exactly once. Give locations accessible names and expose their selection state even when markers have no visible text.
 
-**Checkpoint 2 — before later explorer work.** Show pointer, touch and keyboard operation on desktop and a narrow viewport. Trace one cell event through domain lookup to selection state and the inspector. Explain the check protecting physical identity, capture the developer's observations and record any outstanding verification. Later milestones need their own implementation scope.
+The developer hands one task to the implementation agent. At each checkpoint the agent returns the changed files, commands and observed results, plus a rendered example or reproducible interaction. The developer and mentor review the diff and try the behavior. Record evidence, gaps and the developer's decision here before advancing.
+
+1. **Click to select.** On `/`, toggle any full cell, including an unmarked fret or the nut area on an open string. Keep manual selections in client state by `(stringId, fret)`. Use the existing tuning label for an open selection. **Review:** click open high E on the nut and B-string fret 5 away from the marker center. Both should show selected E4 labels. Toggle either off and the other should stay selected. Reload to return to an empty selection.
+2. **Inspect and clear.** Derive the board highlights and inspector rows from the same selected addresses. Show string, fret, note and octave for each. **Review:** inspect the two E4 locations as separate rows, select two frets on one string, and check that high E at fret 17 reads A5. Activate **Clear selection** once and verify that the inspector and all manual highlights clear together.
+3. **Navigate by keyboard.** Use one roving tab stop across the visible board: one cell has `tabIndex={0}` and the other 107 have `-1`. Left/right move one fret, including fret 0. Up/down move one physical string. Stop at each edge. Give each cell an accessible name and selection state, even without visible marker text. Draw focus independently of selection. **Review:** Tab in, select a cell, then arrow away while its highlight remains. On the normal landscape board at 844 × 390, maintain readable cell widths and scroll locally so every edge of a newly focused, initially offscreen fret-17 cell is visible. Verify Enter and Space each toggle once, Tab exits in one step and Shift+Tab works in reverse.
+4. **Verify mouse and touch at full density.** Exercise the interactive board with the dense review fixture at 1280 × 800 and 844 × 390. Keep fixture labels independent of manual selections. **Review:** click and tap just inside neighboring cells at frets 1, 12 and 17, including after scrolling. Use the inspector to verify the exact address each event changed. Clear the manual selections and confirm the dense labels stay visible. Record whether touch was emulated or tested on hardware.
+5. **Close the milestone at Checkpoint 2.** Demonstrate one cell event from its bounds to its selected address, domain pitch lookup and formatted inspector row. Show the assertion that would catch two E4 locations collapsing into one. Review the rendered desktop and landscape phone behavior, record check results and resolve unmet criteria. Mark the milestone complete after developer sign-off. Later explorer work requires its own request.
 
 ## Concrete Steps
 
 
 For future authorized implementation, work at the repository root with Node 24.x and the project's npm dependencies available. Inspect `git status --short --branch` and relevant work before editing. Create a feature branch such as `codex/interactive-fretboard` from the agreed main revision (or resume its existing reviewed state). Compare any requested visual alternatives using identical fixtures and viewport sizes.
 
-Develop milestone 1, then run focused geometry tests with the existing Vitest runner (`npm test -- <actual-test-path>`, substituting the path created during implementation). Use `npm run dev` and the local URL it prints for checkpoint 1. After that review, develop milestone 2, run its focused selection tests and check the interaction in the browser. Run `npm run typecheck` and `npm run build` to verify integration. Expected results are passing assertions and successful checks; record actual commands and outcomes when run.
+For Task 1, add the proposed `e2e/free-selection.spec.ts` and run `npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts`, followed by `npm run typecheck`. The current home spec checks which SVG element receives pointer hits on the nut and strings. When enabling cell targets, preserve coverage of the approved drawing and verify the actual location activated by the click. Extend the focused selection spec as each interaction is added. At Checkpoint 2 run the relevant Vitest selection and geometry tests, the browser checks, typecheck and `npm run build`. Record actual commands and outcomes separately from expected results.
 
 ## Validation and Acceptance
 
@@ -174,15 +186,26 @@ Revision note: 2026-11-24 — Recorded the first visible slice and its browser c
 
 Revision note: 2026-11-26 — Recorded developer sign-off on the static board and limited the remaining handoff to Milestone 2.
 
+Revision note: 2026-12-09 — Split Milestone 2 into five reviewable tasks and scoped the next coding handoff to click selection.
+
 ## Proposed implementation prompt
 
 
 ```text
-When explicitly authorized, implement the requested slice of Milestone 2 following
-plans/interactive-fretboard.md, its acceptance criteria and AGENTS.md.
-Build on the approved static board and its cells addressed by string ID and fret.
-Use the existing domain lookup for selected notes. Verify the authorized
-interaction in the browser and stop at the developer review checkpoint.
-Complete relevant checks, affected documentation and completion reporting.
-Leave all subsequent roadmap milestones for separate authorization.
+Implement only Milestone 2 Task 1 in plans/interactive-fretboard.md, following AGENTS.md.
+On /, make a click anywhere in a string/fret cell toggle its visible selection.
+Key client state by (stringId, fret). Reuse the board configuration from app/page.tsx,
+the bounds in app/note-label-layout.ts and the domain label path in app/note-label-data.ts.
+Highlight the existing tuning label for an open string. Preserve the approved
+drawing and static review fixtures.
+
+Add e2e/free-selection.spec.ts. From an empty selection, click open high E on
+the nut and B-string fret 5 away from its marker center. Verify both E4 locations
+are selected, either can be removed independently, and reload clears selection.
+Review the bare-SVG hit assertions in e2e/home.spec.ts. Run these in sequence:
+npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts
+npm run typecheck
+Record the actual results in the ExecPlan and return changed files and a rendered
+example showing both selections. Stop at Task 1 review. The inspector, Clear,
+keyboard navigation and dense interaction checks have later checkpoints.
 ```
