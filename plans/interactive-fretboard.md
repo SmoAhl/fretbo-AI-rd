@@ -20,12 +20,12 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 is in progress. Tasks 1 and 2 are approved. Task 3 review is open for portrait phone navigation. Task 4 awaits developer review.
+Milestone 2 is in progress. Tasks 1, 2 and 4 are approved. The portrait keyboard issue in Task 3 remains open before the Task 5 sign-off.
 
 - [x] 2026-12-09T08:34Z — Developer approved Task 1 after browser verification.
 - [x] 2026-12-09T08:45Z — Developer approved Task 2 after desktop browser verification.
 - [ ] Task 3 — Desktop and landscape keyboard checks passed. Resolve the portrait arrow-direction mismatch before closing review.
-- [ ] 2026-12-09T09:00Z — Task 4 implemented and browser-verified by separate request. Developer approval is pending.
+- [x] 2026-12-09T09:03Z — Developer approved Task 4 after Chromium mouse and emulated touch verification.
 - [ ] Task 5 — Review the interaction evidence and record developer sign-off.
 
 ## Surprises & Discoveries
@@ -204,38 +204,26 @@ Revision note: 2026-12-09 — Split Milestone 2 into five reviewable tasks and s
 ## Proposed implementation prompt
 
 
-Task 4 was separately authorized and now awaits developer review. The handoff below records its scope. The portrait keyboard issue remains in Task 3.
+The next handoff addresses the open Task 3 finding before the Task 5 milestone review.
 
 ```text
-Implement only UI v1 Milestone 2 Task 4, “Verify mouse and touch targets
-on a dense board,” following plans/interactive-fretboard.md and AGENTS.md.
+Fix only the portrait arrow-direction mismatch in Milestone 2 Task 3.
+Follow plans/interactive-fretboard.md and AGENTS.md.
 
-Make /?review=dense interactive. In app/fretboard-workbench.tsx, reuse
-the existing cell targets, selection toggle, inspector and Clear selection.
-Keep all 108 fixture labels visible and domain-derived. Use manual
-selection state for the inspector, aria-pressed and a distinct visual
-highlight. Show keyboard focus independently. Clear selection must
-remove the manual highlights and inspector rows while preserving all
-fixture labels. Keep / and the static sparse fixture working as before.
+On / at 390 × 844, make arrow keys move focus in the direction shown on
+screen. In app/fretboard-workbench.tsx, account for the portrait SVG's
+clockwise rotation: Up/Down decrease/increase fret and Left/Right move
+to the next/previous physical string. Keep the existing desktop and
+landscape mapping, edge clamping, roving Tab stop and selection behavior.
 
-Add e2e/fretboard-dense-interaction.spec.ts. At 1280 × 800 use real
-Playwright mouse clicks. At 844 × 390 use a touch-enabled context and
-touchscreen taps. For frets 1, 12 and 17, activate points just inside the
-shared boundary between neighboring string cells and assert the exact
-string and fret added to the inspector. Verify that activating the second
-cell leaves the first selected, and that toggling one off preserves the
-other. Scroll the phone board locally to reach fret 17 and verify the
-whole target is in view before tapping. Clear and check that all manual
-selections are gone and all 108 fixture labels remain. Keep the existing
-dense geometry assertions in e2e/home.spec.ts, updating the locator for
-the interactive board where needed.
+Extend e2e/fretboard-keyboard.spec.ts at 390 × 844. Verify all four
+directions using focused cell addresses and screen bounds, verify
+clamping at the four edges, and check that moving focus preserves an
+existing selection. Keep the existing desktop and landscape checks.
 
-Run and report:
-npm run test:e2e -- e2e/fretboard-dense-interaction.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-keyboard.spec.ts
-npm run typecheck
-git diff --check
-
-Return changed files and a landscape screenshot after selecting near
-fret 17. Record actual results in the ExecPlan, distinguishing touch
-emulation from any hardware check. Stop at Task 4 review.
+Run npm run test:e2e -- e2e/fretboard-keyboard.spec.ts e2e/home.spec.ts,
+npm run typecheck and git diff --check. Return changed files, actual
+results and a portrait screenshot showing the focus indicator. Record
+the evidence in the ExecPlan and stop for review. Keep milestone
+sign-off and explorer work outside this fix.
 ```
