@@ -51,6 +51,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
     await page.keyboard.press("Tab");
     await expect(page.getByRole("combobox", { name: "Note spelling" })).toBeFocused();
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("checkbox", { name: "Label octave number" })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(open).toBeFocused();
     await page.keyboard.press("Enter");
     await expect.poll(addresses).toEqual(matches(4));
@@ -199,3 +201,82 @@ test("spelling changes labels while preserving overlay addresses and selection",
   await expectSpelling("C♯", "C♯4");
   await expect.poll(addresses).toEqual(["2-2"]);
 });
+
+for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
+  test(`octave labels preserve selection and board position at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+
+    const overlay = page.getByRole("combobox", { name: "Note overlay" });
+    const spelling = page.getByRole("combobox", { name: "Note spelling" });
+    const octave = page.getByRole("checkbox", { name: "Label octave number" });
+    const area = page.getByRole("region", { name: "Fretboard scroll area" });
+    const neck = area.getByRole("group", { name: "Fretboard neck" });
+    const last = neck.getByRole("button", { name: "String 1, fret 17, A5" });
+    const marker = (id: number, fret: number) => neck.locator(
+      `[data-note-string-id="${id}"][data-note-fret="${fret}"]`,
+    );
+    const nut = neck.locator('[data-open-string-id="1"] + text');
+    const inspector = page.getByRole("region", { name: "Selected notes" });
+    const rows = inspector.locator("tbody tr");
+    const addresses = () => markedAddresses(markersIn(neck));
+
+    await expect(octave).not.toBeChecked();
+    await overlay.selectOption({ label: "Show All Notes" });
+    await spelling.selectOption({ label: "Flats" });
+    await expect(markersIn(neck)).toHaveCount(108);
+    const allAddresses = await addresses();
+    await last.click();
+    await expect(marker(1, 17)).toHaveText("A");
+    await expect(nut).toHaveText("E");
+    await expect(marker(2, 2)).toHaveText("D♭");
+
+    await spelling.focus();
+    await page.keyboard.press("Tab");
+    await expect(octave).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(octave).toBeChecked();
+    await expect(marker(1, 17)).toHaveText("A5");
+    await expect(nut).toHaveText("E4");
+    await expect(marker(1, 1)).toHaveText("F4");
+    await expect(marker(1, 12)).toHaveText("E5");
+    await expect(marker(2, 2)).toHaveText("D♭4");
+    await expect(last).toHaveAttribute("aria-pressed", "true");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first().getByRole("cell")).toHaveText(["1", "17", "A5"]);
+    await expect.poll(addresses).toEqual(allAddresses);
+
+    if (viewport.width === 844) {
+      await area.evaluate(element => { element.scrollLeft = 0; });
+      await expect(nut).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: ".local/neck-review/notes-octaves-844-start.png" });
+    }
+    // Return through Clear selection to the existing board tab stop.
+    await page.keyboard.press("Tab");
+    await expect(inspector.getByRole("button", { name: "Clear selection" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: `.local/neck-review/notes-octaves-${viewport.width}.png` });
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(octave).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(octave).not.toBeChecked();
+    await expect(marker(1, 17)).toHaveText("A");
+    await expect(nut).toHaveText("E");
+    await expect(last).toHaveAttribute("aria-pressed", "true");
+    await expect(rows.first().getByRole("cell")).toHaveText(["1", "17", "A5"]);
+    await expect.poll(addresses).toEqual(allAddresses);
+    await expect(spelling).toHaveValue("flats");
+
+    await octave.check();
+    await overlay.selectOption({ label: "D♭" });
+    await expect(marker(2, 2)).toHaveText("D♭4");
+    await expect.poll(addresses).toEqual([...matches(1), "1-17"].sort());
+    await overlay.selectOption({ label: "No overlay" });
+    await expect.poll(addresses).toEqual(["1-17"]);
+    await expect(marker(1, 17)).toHaveText("A5");
+    await expect(nut).toHaveText("E4");
+  });
+}

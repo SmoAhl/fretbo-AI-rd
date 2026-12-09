@@ -18,7 +18,9 @@ A guitarist can find one note everywhere on the neck, reveal all 108 locations, 
 - [x] 2026-12-09T10:04Z — Implemented and verified Show All Notes.
 - [x] 2026-12-09T10:12Z — Developer approved Task 2.
 - [x] 2026-12-09T10:21Z — Implemented and verified the Notes spelling preference.
-- [ ] Developer reviews the Task 3 diff and rendered board before Task 4.
+- [x] 2026-12-09T11:11Z — Developer approved Task 3.
+- [x] 2026-12-09T11:30Z — Implemented and verified the board octave checkbox.
+- [ ] Developer reviews Task 4 before Milestone 3 sign-off.
 - [ ] Implement and review each authorized task in order. Record the actual evidence and developer approval after each.
 - [ ] Record Milestone 3 sign-off in the roadmap and update the [capability overview](../docs/STATUS.md).
 
@@ -39,7 +41,7 @@ The developer chose to show the preferred spelling in the selector. Changing fro
 ## Outcomes & Retrospective
 
 
-The developer approved Tasks 1 and 2. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Task 3 applies a Sharps or Flats preference while retaining query identity and manual selection. It awaits developer review. Task 4 remains pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
+The developer approved Tasks 1–3. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Sharps and Flats retain the same query and manual selection. Task 4 adds optional octave numbers to public board labels and is ready for developer review. Scales, chord tones, Playability, audio and persistence belong to other efforts.
 
 ## Context and Orientation
 
@@ -97,6 +99,10 @@ Task 3 evidence. `npm run test:e2e -- e2e/notes-explorer.spec.ts` reported five 
 
 The Task 3 capture is `.local/neck-review/notes-spelling-flats-844.png`. It shows the D♭ query, Flats preference and selected D♭4 at B-string fret 2. The browser test checks the marker, accessible cell name, inspector and complete address set across the spelling change, then checks selection and spelling in Show All Notes and No overlay.
 
+Task 4 evidence. `npm run test:e2e -- e2e/notes-explorer.spec.ts` reported seven passing cases before Windows test-server teardown stalled. A rerun against the same production build with a separately started loopback server and temporary Playwright config passed all 21 cases and exited successfully. It covered `e2e/notes-explorer.spec.ts`, `e2e/fretboard-keyboard.spec.ts`, `e2e/free-selection.spec.ts`, `e2e/home.spec.ts` and `e2e/fretboard-dense-interaction.spec.ts`. `npm run typecheck` and `git diff --check` passed.
+
+The new cases use Space to toggle the checkbox at 1280 × 800 and 844 × 390. They check A → A5 → A at fret 17, E → E4 → E at the nut, D♭4 with Flats, all 108 addresses, pressed state and keyboard return to the same board cell. They also check octave labels in the single-pitch-class and No overlay modes. The review captures are `.local/neck-review/notes-octaves-1280.png`, `.local/neck-review/notes-octaves-844-start.png` and `.local/neck-review/notes-octaves-844.png`. Developer review of label legibility and milestone sign-off remain open.
+
 ## Interfaces and Dependencies
 
 
@@ -112,33 +118,30 @@ Revision note — 2026-12-09. Expanded the planning brief into a draft ExecPlan 
 For the separate coding chat:
 
 ```text
-Implement UI v1 Milestone 3, Task 3 only, following AGENTS.md and
-plans/notes-explorer.md, especially Task 3 and Review 3.
+Implement UI v1 Milestone 3, Task 4 only, following AGENTS.md and
+plans/notes-explorer.md, especially Task 4 and Review 4.
 
-On /, add a labeled, keyboard-accessible preference for Sharps or Flats.
-Default to Sharps. Apply the preference to the pitch-class option names,
-board markers, accessible cell names and inspector rows in No overlay,
-single-pitch-class and Show All Notes views. Keep note names alone on the
-board and registered names in cell labels and inspector rows. Preserve
-the sparse and dense review routes.
+On /, add a labeled, keyboard-accessible “Label octave number” checkbox,
+off by default. Apply it to public board labels in all overlay modes,
+including open-string tuning labels. Reuse app/note-label-data.ts and
+the shared board in app/fretboard-workbench.tsx. Keep the chosen spelling,
+overlay addresses, manual selection and current board focus position.
+The inspector and accessible cell names always include the octave.
+Preserve the sparse and dense review routes.
 
-Keep the overlay's numeric pitch-class identity and manual string/fret
-addresses independent of spelling. Use Music Theory's spellingFromPitchClass
-and noteFromRegisteredPitch, plus the existing formatters and
-app/note-label-data.ts. Use the same board and location search.
+Extend e2e/notes-explorer.spec.ts. At 1280 × 800 and 844 × 390, choose
+Show All Notes, select high E fret 17, and operate the checkbox by keyboard.
+Verify A → A5 → A at that fret and E → E4 → E at the high E nut.
+The A5 inspector row and accessible name, pressed state, and all 108
+addresses must survive both toggles. Verify that Flats still yields a
+registered flat such as D♭4 with octaves on. Show rendered examples
+with octave labels at both sizes, including the nut and frets 1, 12
+and 17, and the complete final fret after scrolling on the phone.
+Include an accidental with an octave in the examples.
 
-Extend e2e/notes-explorer.spec.ts. On /, choose C♯ and select B-string
-fret 2. Use the preference by keyboard to switch to Flats. Verify the
-selected option and board marker read D♭, the accessible cell name and
-inspector row read D♭4, the cell stays pressed, and the complete marked
-address set equals its pre-switch value. Switch back to Sharps and verify
-C♯ and C♯4 return. In Show All Notes, verify that spelling changes preserve
-all 108 addresses and the selection. Show a public-board capture at
-844 × 390 for review.
-
-Run npm run test:e2e -- e2e/notes-explorer.spec.ts and npm run typecheck.
-Run affected existing specs as appropriate. Record commands and outcomes
-in the ExecPlan, report changed files and any unmet criteria, and stop
-for developer review. Leave the octave toggle to Task 4 and leave staging
-and committing to the developer.
+Run npm run test:e2e -- e2e/notes-explorer.spec.ts, affected existing
+keyboard and responsive specs by path, npm run typecheck and git diff --check.
+Record actual commands, results, rendered evidence and unmet criteria in the
+ExecPlan. Stop for developer review before Milestone 3 sign-off. Leave later
+milestones, staging and committing to the developer.
 ```

@@ -63,7 +63,10 @@ const cells = createCellGeometry(
 );
 const addressKey = ({ stringId, fret }: FretboardLocation) =>
   `${stringId}-${fret}`;
-const registeredLabels = denseNoteLabels(board);
+const registeredLabels = {
+  sharps: denseNoteLabels(board),
+  flats: denseNoteLabels(board, true, "flats"),
+};
 const allNoteLabels = {
   sharps: denseNoteLabels(board, false),
   flats: denseNoteLabels(board, false, "flats"),
@@ -71,8 +74,8 @@ const allNoteLabels = {
 const labelsByAddress = (labels: ReturnType<typeof denseNoteLabels>) =>
   new Map(labels.map((label) => [addressKey(label), label.text]));
 const accessibleLabels = {
-  sharps: labelsByAddress(registeredLabels),
-  flats: labelsByAddress(denseNoteLabels(board, true, "flats")),
+  sharps: labelsByAddress(registeredLabels.sharps),
+  flats: labelsByAddress(registeredLabels.flats),
 };
 const shortTuningLabels = new Map(
   strings.map(({ id }) => [
@@ -93,6 +96,7 @@ function Fretboard({
   explorer,
   dense,
   notes,
+  includeOctave,
   cellLabels,
   selected,
   onSelect,
@@ -101,6 +105,7 @@ function Fretboard({
   explorer: boolean;
   dense: boolean;
   notes: NoteLabelPosition[];
+  includeOctave: boolean;
   cellLabels: ReadonlyMap<string, string>;
   selected: FretboardLocation[];
   onSelect: ((location: FretboardLocation) => void) | undefined;
@@ -241,9 +246,9 @@ function Fretboard({
                 fontSize="18"
                 fill={active ? "#30231F" : "white"}
               >
-                {explorer
-                  ? shortTuningLabels.get(id)
-                  : cellLabels.get(`${id}-0`)}
+                {includeOctave
+                  ? cellLabels.get(`${id}-0`)
+                  : shortTuningLabels.get(id)}
               </text>
               <line
                 data-string-id={id}
@@ -339,6 +344,7 @@ export default function FretboardWorkbench({
   const [overlay, setOverlay] = useState<PitchClass | "all" | null>(null);
   const [selected, setSelected] = useState<FretboardLocation[]>([]);
   const [spelling, setSpelling] = useState<SpellingPolicy>("sharps");
+  const [includeOctave, setIncludeOctave] = useState(false);
   function toggle(location: FretboardLocation) {
     setSelected((current) => {
       const remaining = current.filter(
@@ -367,15 +373,15 @@ export default function FretboardWorkbench({
     ]),
   );
   const labels = dense
-    ? registeredLabels
+    ? registeredLabels.sharps
     : sparse
       ? sparseNoteFixture.map((location) =>
           noteLabelAtLocation(board, location),
         )
       : overlay === "all"
-        ? allNoteLabels[displaySpelling]
+        ? (includeOctave ? registeredLabels : allNoteLabels)[displaySpelling]
         : Array.from(markedLocations.values(), (location) =>
-            noteLabelAtLocation(board, { ...location, spelling: displaySpelling }, false),
+            noteLabelAtLocation(board, { ...location, spelling: displaySpelling }, includeOctave),
           );
   const notes = positionNoteLabels(labels, cells);
   const onSelect = sparse ? undefined : toggle;
@@ -437,7 +443,7 @@ export default function FretboardWorkbench({
 
   return (
     <main
-      className={`flex min-h-dvh flex-col items-center pb-1 ${explorer ? "pt-4 lg:pt-16 [@media(max-height:450px)]:pt-1" : "pt-16"}`}
+      className={`flex min-h-dvh flex-col items-center pb-1 ${explorer ? "pt-4 max-md:h-dvh lg:pt-16 [@media(max-height:450px)]:pt-1" : "pt-16"}`}
     >
       <h1
         className={`w-full max-w-2xl px-6 text-3xl font-semibold ${explorer ? "[@media(max-height:450px)]:text-xl" : ""}`}
@@ -483,6 +489,14 @@ export default function FretboardWorkbench({
               <option value="flats">Flats</option>
             </select>
           </label>
+          <label className="flex items-center gap-1 sm:gap-2">
+            <input
+              type="checkbox"
+              checked={includeOctave}
+              onChange={(event) => setIncludeOctave(event.currentTarget.checked)}
+            />
+            Label octave number
+          </label>
         </div>
       )}
       {explorer && inspector}
@@ -501,6 +515,7 @@ export default function FretboardWorkbench({
             explorer={explorer}
             dense={dense}
             notes={notes}
+            includeOctave={!explorer || includeOctave}
             cellLabels={cellLabels}
             selected={selected}
             onSelect={onSelect}
@@ -511,13 +526,14 @@ export default function FretboardWorkbench({
         aria-label="Fretboard scroll area"
         role="region"
         tabIndex={sparse ? 0 : -1}
-        className="mt-auto h-[72dvh] w-[94%] overflow-y-auto md:hidden"
+        className="mt-auto h-[72dvh] min-h-0 w-[94%] overflow-y-auto md:hidden"
       >
         <Fretboard
           portrait
           explorer={explorer}
           dense={dense}
           notes={notes}
+          includeOctave={!explorer || includeOctave}
           cellLabels={cellLabels}
           selected={selected}
           onSelect={onSelect}

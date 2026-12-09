@@ -26,6 +26,8 @@ test("the fretboard has one Tab stop and arrows move focus independently of sele
   await press("Tab");
   await expect(page.getByRole("combobox", { name: "Note spelling" })).toBeFocused();
   await press("Tab");
+  await expect(page.getByRole("checkbox", { name: "Label octave number" })).toBeFocused();
+  await press("Tab");
   await expect(open).toBeFocused();
   await press("ArrowLeft");
   await press("ArrowUp");
@@ -88,6 +90,7 @@ test("keyboard focus reveals the entire last fret cell in landscape", async ({ p
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   await expect(scroll.getByRole("button", { name: "String 1, fret 0, E4" })).toBeFocused();
   for (let fret = 0; fret < 17; fret++) await page.keyboard.press("ArrowRight");
   await expect(last).toBeFocused();
@@ -109,6 +112,7 @@ test("portrait arrow keys follow the rotated board on screen", async ({ page }) 
   const start = cell(1, 0);
   const press = (key: string) => page.keyboard.press(key);
 
+  await press("Tab");
   await press("Tab");
   await press("Tab");
   await press("Tab");
