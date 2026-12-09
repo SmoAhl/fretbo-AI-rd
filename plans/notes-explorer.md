@@ -1,18 +1,17 @@
 # UI v1 Milestone 3 — Notes explorer
 
 
-This draft follows the [ExecPlan protocol](../.agent/PLANS.md). It is ready for developer review. Implementation begins in a separate coding chat after authorization.
+This completed ExecPlan follows the [ExecPlan protocol](../.agent/PLANS.md). The developer approved all four tasks and signed off on Milestone 3 on 2026-12-09.
 
 ## Purpose / Big Picture
 
 
-A guitarist can find one note everywhere on the neck, reveal all 108 locations, and inspect individual pitches. The public entry point is `/`. The [UI roadmap](../docs/ui/README.md) records approval of the interactive board through Milestone 2. This effort covers its Notes explorer only.
+A guitarist can find one note everywhere on the neck, reveal all 108 locations, and inspect individual pitches. The public entry point is `/`. The [UI roadmap](../docs/ui/README.md) records the Notes explorer as Milestone 3.
 
 ## Progress
 
 
 - [x] 2026-12-09T09:27Z — Recorded the selector and display choices and prepared four proposed review tasks.
-- [ ] Developer reviews the whole plan and accepts it or requests changes.
 - [x] 2026-12-09T09:42Z — Implemented and verified Task 1 after the developer requested that slice.
 - [x] 2026-12-09T09:59Z — Developer approved Task 1.
 - [x] 2026-12-09T10:04Z — Implemented and verified Show All Notes.
@@ -20,9 +19,7 @@ A guitarist can find one note everywhere on the neck, reveal all 108 locations, 
 - [x] 2026-12-09T10:21Z — Implemented and verified the Notes spelling preference.
 - [x] 2026-12-09T11:11Z — Developer approved Task 3.
 - [x] 2026-12-09T11:30Z — Implemented and verified the board octave checkbox.
-- [ ] Developer reviews Task 4 before Milestone 3 sign-off.
-- [ ] Implement and review each authorized task in order. Record the actual evidence and developer approval after each.
-- [ ] Record Milestone 3 sign-off in the roadmap and update the [capability overview](../docs/STATUS.md).
+- [x] 2026-12-09T11:39Z — Recorded developer approval of Task 4 and Milestone 3 sign-off in this plan, the roadmap and the [capability overview](../docs/STATUS.md).
 
 ## Surprises & Discoveries
 
@@ -41,7 +38,9 @@ The developer chose to show the preferred spelling in the selector. Changing fro
 ## Outcomes & Retrospective
 
 
-The developer approved Tasks 1–3. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Sharps and Flats retain the same query and manual selection. Task 4 adds optional octave numbers to public board labels and is ready for developer review. Scales, chord tones, Playability, audio and persistence belong to other efforts.
+The developer approved all four tasks. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Sharps, Flats and the optional octave labels preserve the query and manual selection. The inspector and accessible cell names include the octave in both display settings.
+
+Milestone 3 is complete. The [UI roadmap](../docs/ui/README.md#milestones-and-observable-review) owns the later scale and chord-tone milestones. The Windows Playwright server teardown issue remains a local tooling limitation with the workaround recorded below.
 
 ## Context and Orientation
 
@@ -83,7 +82,7 @@ Reload the public page to restore the initial state. Each scenario can then be r
 ## Artifacts and Notes
 
 
-Record browser observations, command results and approval dates here as tasks land. Link milestone evidence from the roadmap at sign-off. Leave capability status at Milestone 2 until new behavior has been delivered.
+The roadmap links here for the delivered Notes explorer and its verification history.
 
 Task 1 evidence. `npm run typecheck` passed. `npm run test:e2e -- e2e/notes-explorer.spec.ts` reported two passing cases before Windows test-server teardown stalled. A rerun of the Notes explorer, free selection, keyboard, home, and dense interaction specs against the same production build reported 16 passes and exited successfully. The rerun used a local Playwright config without its managed server, a separately started loopback server and the installed Chromium path through `PLAYWRIGHT_BROWSERS_PATH`. The repository Playwright config required no changes.
 
@@ -101,7 +100,7 @@ The Task 3 capture is `.local/neck-review/notes-spelling-flats-844.png`. It show
 
 Task 4 evidence. `npm run test:e2e -- e2e/notes-explorer.spec.ts` reported seven passing cases before Windows test-server teardown stalled. A rerun against the same production build with a separately started loopback server and temporary Playwright config passed all 21 cases and exited successfully. It covered `e2e/notes-explorer.spec.ts`, `e2e/fretboard-keyboard.spec.ts`, `e2e/free-selection.spec.ts`, `e2e/home.spec.ts` and `e2e/fretboard-dense-interaction.spec.ts`. `npm run typecheck` and `git diff --check` passed.
 
-The new cases use Space to toggle the checkbox at 1280 × 800 and 844 × 390. They check A → A5 → A at fret 17, E → E4 → E at the nut, D♭4 with Flats, all 108 addresses, pressed state and keyboard return to the same board cell. They also check octave labels in the single-pitch-class and No overlay modes. The review captures are `.local/neck-review/notes-octaves-1280.png`, `.local/neck-review/notes-octaves-844-start.png` and `.local/neck-review/notes-octaves-844.png`. Developer review of label legibility and milestone sign-off remain open.
+The new cases use Space to toggle the checkbox at 1280 × 800 and 844 × 390. They check A → A5 → A at fret 17, E → E4 → E at the nut, D♭4 with Flats, all 108 addresses, pressed state and keyboard return to the same board cell. They also check octave labels in the single-pitch-class and No overlay modes. The review captures are `.local/neck-review/notes-octaves-1280.png`, `.local/neck-review/notes-octaves-844-start.png` and `.local/neck-review/notes-octaves-844.png`. The developer approved Task 4 and Milestone 3 after reviewing the result.
 
 ## Interfaces and Dependencies
 
@@ -115,7 +114,7 @@ Revision note — 2026-12-09. Expanded the planning brief into a draft ExecPlan 
 ## Proposed implementation prompt
 
 
-For the separate coding chat:
+Historical Task 4 handoff, retained for context:
 
 ```text
 Implement UI v1 Milestone 3, Task 4 only, following AGENTS.md and
