@@ -20,13 +20,13 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 is in progress. Tasks 1, 2 and 4 are approved. The Task 3 portrait keyboard fix awaits developer review before Task 5 sign-off.
+Milestone 2 is complete. The developer approved the portrait keyboard fix and signed off on Checkpoint 2 on 2026-12-09.
 
 - [x] 2026-12-09T08:34Z — Developer approved Task 1 after browser verification.
 - [x] 2026-12-09T08:45Z — Developer approved Task 2 after desktop browser verification.
-- [ ] 2026-12-09T09:06Z — Task 3 portrait arrow directions corrected and browser-verified. Developer approval is pending.
+- [x] 2026-12-09T09:16Z — Developer approved the Task 3 portrait keyboard fix.
 - [x] 2026-12-09T09:03Z — Developer approved Task 4 after Chromium mouse and emulated touch verification.
-- [ ] Task 5 — Review the interaction evidence and record developer sign-off.
+- [x] 2026-12-09T09:16Z — Checkpoint 2 complete. Developer approved Milestone 2 after review of interaction evidence.
 
 ## Surprises & Discoveries
 
@@ -64,6 +64,8 @@ Deferred follow-up - Label octave number toggle belongs to the later label-prefe
 
 ## Outcomes & Retrospective
 
+
+2026-12-09 — Checkpoint 2 reviewed implementation commit `1749f76`. The two E4 locations retained separate string/fret addresses through Fretboard pitch lookup, Music Theory note formatting and inspector rendering. Reviewed captures showed desktop inspection, dense landscape selection and portrait keyboard focus. `npm run test:e2e -- e2e/fretboard-dense-interaction.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-keyboard.spec.ts` passed 14 Chromium tests in 27.7 s against a production build. `npm test -- tests/note-label-layout.test.ts tests/fret-wire-layout.test.ts tests/fretboard.test.ts tests/fretboard-music-theory.test.ts` passed 343 tests. `npm run typecheck` and `git diff --check c5be68e..HEAD` passed. Physical phone input, other browser engines and screen-reader announcements were outside this verification. The developer approved Checkpoint 2.
 
 2026-12-09 — The Task 3 portrait fix translates screen arrow keys to the rotated board's axes before applying the existing movement rules. At 390 × 844, Chromium verified all four directions using the destination addresses and cell screen bounds, clamping at all four edges, one roving Tab stop and a preserved selection. Capture: `.local/neck-review/keyboard-focus-390.png`. `npm run test:e2e -- e2e/fretboard-keyboard.spec.ts e2e/home.spec.ts` passed 10 tests in 26.5 s, including the existing desktop and landscape behavior. `npm run typecheck` and `git diff --check` passed. A physical phone with a keyboard was not exercised. Developer review remains pending.
 
@@ -206,7 +208,7 @@ Revision note: 2026-12-09 — Split Milestone 2 into five reviewable tasks and s
 ## Proposed implementation prompt
 
 
-The handoff below records the Task 3 portrait fix. Developer review is pending before the Task 5 milestone review.
+The handoff below records the completed Task 3 portrait fix. Milestone 2 is signed off. Later explorer work has separate scope.
 
 ```text
 Fix only the portrait arrow-direction mismatch in Milestone 2 Task 3.
