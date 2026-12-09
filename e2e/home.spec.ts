@@ -345,7 +345,7 @@ for (const viewport of reviewViewports) {
   test(`dense note labels fit their cells at ${viewport.width} × ${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/?review=dense");
-    const svg = page.getByRole("img", { name: "Fretboard neck" });
+    const svg = page.getByRole("group", { name: "Fretboard neck" });
     await checkFretNumbers(svg);
     const markers = svg.locator("[data-note-label]");
     await expect(markers).toHaveCount(102);

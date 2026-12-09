@@ -20,12 +20,12 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 is in progress. Tasks 1 and 2 are approved. Task 3 review is open for portrait phone navigation.
+Milestone 2 is in progress. Tasks 1 and 2 are approved. Task 3 review is open for portrait phone navigation. Task 4 awaits developer review.
 
 - [x] 2026-12-09T08:34Z — Developer approved Task 1 after browser verification.
 - [x] 2026-12-09T08:45Z — Developer approved Task 2 after desktop browser verification.
 - [ ] Task 3 — Desktop and landscape keyboard checks passed. Resolve the portrait arrow-direction mismatch before closing review.
-- [ ] Task 4 — Verify mouse and touch targets on a dense board after Task 3 review.
+- [ ] 2026-12-09T09:00Z — Task 4 implemented and browser-verified by separate request. Developer approval is pending.
 - [ ] Task 5 — Review the interaction evidence and record developer sign-off.
 
 ## Surprises & Discoveries
@@ -64,6 +64,8 @@ Deferred follow-up - Label octave number toggle belongs to the later label-prefe
 
 ## Outcomes & Retrospective
 
+
+2026-12-09 — Task 4 makes the dense fixture interactive. The inspector, pressed state and amber marker fill derive from manual selections. The 108 domain-derived labels stay visible after Clear selection. Chromium mouse clicks at 1280 × 800 and touchscreen emulation at 844 × 390 activated the first two string cells 2 CSS px to either side of their shared boundary at frets 1, 12 and 17. Tests checked the exact inspector rows, independent toggling and local scrolling to the full fret-17 targets. Capture: `.local/neck-review/dense-selection-844.png` (full page at the landscape viewport). `npm run test:e2e -- e2e/fretboard-dense-interaction.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-keyboard.spec.ts` passed 13 tests in 28.2 s. `npm run typecheck` and `git diff --check` passed. No physical touch hardware was used. The portrait arrow-direction issue remains open in Task 3.
 
 2026-12-09 — Task 3 gives the visible board one Tab stop, exposes cells as named toggle buttons, and keeps focus separate from manual selection. At 1280 × 800, Chromium verified entry and exit in both directions, physical row and fret navigation, edge clamping, and Enter/Space activation reflected in the inspector. At 844 × 390, arrows brought the full final cell into the board's scroll area without horizontal page overflow. Capture: `.local/neck-review/keyboard-fret-17-844.png`. The first run exposed a color serialization assumption and a stale image-role locator. Typecheck also required using the test locator's owner document for the focus sentinel. After those fixes, `npm run test:e2e -- e2e/fretboard-keyboard.spec.ts e2e/free-selection.spec.ts e2e/home.spec.ts` passed 11 tests in 26.7 s. `npm run typecheck` and `git diff --check` passed. Accessible names and pressed states were checked through Playwright roles in Chromium. Screen reader announcements and other browser engines were not exercised. Dense interaction and touch remain Task 4 work.
 
@@ -202,7 +204,7 @@ Revision note: 2026-12-09 — Split Milestone 2 into five reviewable tasks and s
 ## Proposed implementation prompt
 
 
-The Task 4 handoff below is on hold until the portrait keyboard issue is resolved and Task 3 review closes.
+Task 4 was separately authorized and now awaits developer review. The handoff below records its scope. The portrait keyboard issue remains in Task 3.
 
 ```text
 Implement only UI v1 Milestone 2 Task 4, “Verify mouse and touch targets

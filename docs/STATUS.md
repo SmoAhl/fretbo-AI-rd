@@ -25,7 +25,7 @@ There is no other implemented musical domain hidden behind the UI bootstrap. The
 
 | Broader area | Existing boundary | Missing behavior |
 | --- | --- | --- |
-| Complete interactive workbench | SVG fretboard with mouse and keyboard selection by string and fret, domain-derived labels, a selection inspector, Clear selection and static review fixtures. See the [UI roadmap](ui/README.md). | Dense-board interaction review and explorer controls. |
+| Complete interactive workbench | SVG fretboard with mouse and keyboard selection by string and fret, domain-derived labels, a selection inspector, Clear selection, a static sparse fixture and an interactive dense fixture. See the [UI roadmap](ui/README.md). | Portrait keyboard direction, dense-board interaction review and explorer controls. |
 | General music interpretation | Explicit inputs, exact formula/collection construction and exact catalog identification. | Key/context inference, harmonic function, Roman numerals, missing-root/approximate identification, preference-ranked names. |
 | Full notation/spelling | Supported note/interval/degree/scale/chord grammar and explicit policies. | General alteration language, arbitrary custom chord symbols, key text, theoretical signatures, registered key-aware output, contextual spelling candidates/fallbacks and engraving. |
 | General scale traversal | Fixed supported collections and explicit positive-octave directional runs. | Arbitrary pitch bounds, custom scales, chromatic spelling/degrees/runs, combined-leg API and global turning-note/output policy. |

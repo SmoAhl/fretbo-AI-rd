@@ -43,12 +43,16 @@ const cells = createCellGeometry(stringRows, fretBoundaries, { left: -24, right:
 const tuningLabels = new Map(strings.map(({ id }) => [id, noteLabelAtLocation(board, { stringId: id, fret: 0 }).text]));
 const cellLabels = new Map(denseNoteLabels(board).map(({ stringId, fret, text }) => [`${stringId}-${fret}`, text]));
 
-function Fretboard({ portrait = false, notes, onSelect }: {
+function Fretboard({ portrait = false, dense, notes, selected, onSelect }: {
   portrait?: boolean;
+  dense: boolean;
   notes: NoteLabelPosition[];
+  selected: FretboardLocation[];
   onSelect: ((location: FretboardLocation) => void) | undefined;
 }) {
   const [activeCell, setActiveCell] = useState<FretboardLocation>({ stringId: strings[0]!.id, fret: 0 });
+  const isSelected = (stringId: number, fret: number) =>
+    selected.some(location => location.stringId === stringId && location.fret === fret);
 
   function handleCellKey(event: KeyboardEvent<SVGRectElement>, location: FretboardLocation) {
     const { key } = event;
@@ -99,7 +103,8 @@ function Fretboard({ portrait = false, notes, onSelect }: {
           const active = notes.some(note => note.stringId === id && note.fret === 0);
           return (
             <g key={id}>
-                  <circle data-open-string-label data-open-string-id={id} data-active={active} cx={openStringCenter} cy={y} r="15" fill={active ? "#D5C4A1" : "#41362E"} />
+                  <circle data-open-string-label data-open-string-id={id} data-active={active} cx={openStringCenter} cy={y} r="15"
+                    fill={dense && isSelected(id, 0) ? "#F5BC62" : active ? "#D5C4A1" : "#41362E"} />
                   <text x={openStringCenter} y={y} textAnchor="middle" dominantBaseline="central" fontSize="18" fill={active ? "#30231F" : "white"}>
                     {tuningLabels.get(id)}
                   </text>
@@ -110,7 +115,8 @@ function Fretboard({ portrait = false, notes, onSelect }: {
         })}
         {notes.filter(note => note.fret > 0).map(({ stringId, fret, text, x, y }) => (
           <g key={`${stringId}-${fret}`} data-note-label data-note-string-id={stringId} data-note-fret={fret}>
-            <circle cx={x} cy={y} r="15" fill="#D5C4A1" stroke="#33231F" strokeWidth="1" />
+            <circle cx={x} cy={y} r="15" fill={dense && isSelected(stringId, fret) ? "#F5BC62" : "#D5C4A1"}
+              stroke="#33231F" strokeWidth="1" />
             <text x={x} y={y} textAnchor="middle" dominantBaseline="central"
               fontSize="15" fontWeight="600" fill="#30231F">{text}</text>
           </g>
@@ -121,7 +127,7 @@ function Fretboard({ portrait = false, notes, onSelect }: {
             width={cell.right - cell.left} height={cell.bottom - cell.top}
             role="button"
             aria-label={`String ${stringId}, fret ${fret}, ${cellLabels.get(`${stringId}-${fret}`)}`}
-            aria-pressed={notes.some(note => note.stringId === stringId && note.fret === fret)}
+            aria-pressed={isSelected(stringId, fret)}
             tabIndex={activeCell.stringId === stringId && activeCell.fret === fret ? 0 : -1}
             className="focus-visible:stroke-blue-600 focus-visible:outline-none"
             strokeWidth="2" vectorEffect="non-scaling-stroke"
@@ -146,61 +152,65 @@ export default function FretboardWorkbench({ review }: { review: string | string
     });
   }
   const dense = review === "dense";
-  const reviewView = dense || review === "sparse";
+  const sparse = review === "sparse";
+  const selectionLabels = selected.map(location => noteLabelAtLocation(board, location));
   const labels = dense ? denseNoteLabels(board)
-    : review === "sparse" ? sparseNoteFixture.map(location => noteLabelAtLocation(board, location))
-    : selected.map(location => noteLabelAtLocation(board, location));
+    : sparse ? sparseNoteFixture.map(location => noteLabelAtLocation(board, location))
+    : selectionLabels;
   const notes = positionNoteLabels(labels, cells);
+  const onSelect = sparse ? undefined : toggle;
+  const inspector = (
+    <section aria-labelledby="selection-heading"
+      className={`${dense ? "my-4" : "mt-6"} w-[94%] rounded-lg border border-[#D5C4A1] p-4 text-sm lg:w-[72.8%]`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="selection-heading" className="text-base font-semibold">Selected notes</h2>
+        <button type="button" onClick={() => setSelected([])} disabled={selected.length === 0}
+          className="rounded border border-current px-3 py-1.5 enabled:cursor-pointer disabled:opacity-50">
+          Clear selection
+        </button>
+      </div>
+      {selectionLabels.length === 0 ? (
+        <p className="mt-2">No notes selected.</p>
+      ) : (
+        <div className="mt-2 max-h-40 overflow-auto">
+          <table className="w-full text-left tabular-nums">
+            <thead>
+              <tr>
+                <th scope="col" className="py-1 font-medium">String</th>
+                <th scope="col" className="py-1 font-medium">Fret</th>
+                <th scope="col" className="py-1 font-medium">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selectionLabels.map(({ stringId, fret, text }) => (
+                <tr key={`${stringId}-${fret}`} className="border-t border-[#D5C4A1]/50">
+                  <td className="py-1">{stringId}</td>
+                  <td className="py-1">{fret}</td>
+                  <td className="py-1">{text}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <main className="flex min-h-dvh flex-col items-center pt-16 pb-1">
       <h1 className="w-full max-w-2xl px-6 text-3xl font-semibold">FretboAIrd</h1>
-      {!reviewView && (
-        <section aria-labelledby="selection-heading"
-          className="mt-6 w-[94%] rounded-lg border border-[#D5C4A1] p-4 text-sm lg:w-[72.8%]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="selection-heading" className="text-base font-semibold">Selected notes</h2>
-            <button type="button" onClick={() => setSelected([])} disabled={selected.length === 0}
-              className="rounded border border-current px-3 py-1.5 enabled:cursor-pointer disabled:opacity-50">
-              Clear selection
-            </button>
-          </div>
-          {labels.length === 0 ? (
-            <p className="mt-2">No notes selected.</p>
-          ) : (
-            <div className="mt-2 max-h-40 overflow-auto">
-              <table className="w-full text-left tabular-nums">
-                <thead>
-                  <tr>
-                    <th scope="col" className="py-1 font-medium">String</th>
-                    <th scope="col" className="py-1 font-medium">Fret</th>
-                    <th scope="col" className="py-1 font-medium">Note</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {labels.map(({ stringId, fret, text }) => (
-                    <tr key={`${stringId}-${fret}`} className="border-t border-[#D5C4A1]/50">
-                      <td className="py-1">{stringId}</td>
-                      <td className="py-1">{fret}</td>
-                      <td className="py-1">{text}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
-      <div role="region" aria-label="Fretboard scroll area" tabIndex={reviewView ? undefined : -1}
+      {!dense && !sparse && inspector}
+      <div role="region" aria-label="Fretboard scroll area" tabIndex={sparse ? undefined : -1}
         className="mt-auto hidden w-[94%] overflow-x-auto pt-3 md:block lg:w-[72.8%]">
-        <div className={reviewView ? "min-w-[920px]" : "min-w-[920px] lg:min-w-0"}>
-          <Fretboard notes={notes} onSelect={reviewView ? undefined : toggle} />
+        <div className={dense || sparse ? "min-w-[920px]" : "min-w-[920px] lg:min-w-0"}>
+          <Fretboard dense={dense} notes={notes} selected={selected} onSelect={onSelect} />
         </div>
       </div>
-      <div aria-label="Fretboard scroll area" role="region" tabIndex={reviewView ? 0 : -1}
+      <div aria-label="Fretboard scroll area" role="region" tabIndex={sparse ? 0 : -1}
         className="mt-auto h-[72dvh] w-[94%] overflow-y-auto md:hidden">
-        <Fretboard portrait notes={notes} onSelect={reviewView ? undefined : toggle} />
+        <Fretboard portrait dense={dense} notes={notes} selected={selected} onSelect={onSelect} />
       </div>
+      {dense && inspector}
     </main>
   );
 }
