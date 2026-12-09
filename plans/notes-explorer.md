@@ -15,7 +15,8 @@ A guitarist can find one note everywhere on the neck, reveal all 108 locations, 
 - [ ] Developer reviews the whole plan and accepts it or requests changes.
 - [x] 2026-12-09T09:42Z — Implemented and verified Task 1 after the developer requested that slice.
 - [x] 2026-12-09T09:59Z — Developer approved Task 1.
-- [ ] Implement and review Task 2 using the handoff below.
+- [x] 2026-12-09T10:04Z — Implemented and verified Show All Notes.
+- [ ] Developer reviews the Task 2 diff and rendered board before Task 3.
 - [ ] Implement and review each authorized task in order. Record the actual evidence and developer approval after each.
 - [ ] Record Milestone 3 sign-off in the roadmap and update the [capability overview](../docs/STATUS.md).
 
@@ -36,7 +37,7 @@ The developer chose to show the preferred spelling in the selector. Changing fro
 ## Outcomes & Retrospective
 
 
-The developer approved Task 1. The public selector highlights every match for one pitch class. Browser checks compared the complete E and F address sets with the Fretboard Engine on the shared board at 1280 × 800 and 844 × 390. They verified that Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Tasks 2–4 remain pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
+The developer approved Task 1. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Task 2 awaits developer review. Tasks 3–4 remain pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
 
 ## Context and Orientation
 
@@ -85,6 +86,10 @@ Task 1 evidence. `npm run typecheck` passed. `npm run test:e2e -- e2e/notes-expl
 Review screenshots are `.local/neck-review/notes-explorer-1280.png` and `.local/neck-review/notes-explorer-844.png`. Both show the E overlay, open E4 and an out-of-overlay F4 selected in amber, and a focus outline around the F cell. The landscape view fits all six strings and retains horizontal scrolling for the last frets.
 
 After the selection behavior changed, `npm run test:e2e -- e2e/notes-explorer.spec.ts` reported both viewport cases passing. The cases cover retaining selected locations on E → F and F → No overlay, and clearing hand-picked notes with an overlay active. The managed server stalled during teardown again and was stopped. Type checking and the diff whitespace check passed.
+
+Task 2 evidence. The focused Notes explorer command above reported four passing browser cases before Windows test-server teardown stalled. A rerun of `e2e/notes-explorer.spec.ts`, `e2e/home.spec.ts` and `e2e/fretboard-dense-interaction.spec.ts` with the separately started loopback server and temporary Playwright config passed all 13 cases and exited successfully. `npm run typecheck` and `git diff --check` passed. The new cases assert the full address set, both selection transitions and the complete visibility of high E fret 17 after scrolling.
+
+Show All Notes captures are `.local/neck-review/show-all-notes-1280.png`, `.local/neck-review/show-all-notes-844-start.png` and `.local/neck-review/show-all-notes-844.png`. The start view shows the nut and the scrolled view shows fret 17, its A marker and the A5 inspector row.
 
 ## Interfaces and Dependencies
 

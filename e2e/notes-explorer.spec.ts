@@ -1,7 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { board } from "../app/workbench-board.js";
 import { findPitchClassLocations } from "../domain/fretboard/fretboard.js";
 import type { PitchClass } from "../domain/music-theory/pitch-pitch-classes-and-spelling/pitch-class.js";
+
+const markersIn = (neck: Locator) => neck.locator('[data-note-label], [data-open-string-id][data-active="true"]');
+
+function markedAddresses(markers: Locator) {
+  return markers.evaluateAll(elements => elements.map(element => {
+    const openStringId = element.getAttribute("data-open-string-id");
+    return openStringId === null
+      ? `${element.getAttribute("data-note-string-id")}-${element.getAttribute("data-note-fret")}`
+      : `${openStringId}-0`;
+  }).sort());
+}
+
+const matches = (pitchClass: PitchClass) => findPitchClassLocations(board, pitchClass)
+  .map(({ stringId, fret }) => `${stringId}-${fret}`).sort();
 
 for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
   test(`one pitch class and independent selection at ${viewport.width}px`, async ({ page }) => {
@@ -16,19 +30,12 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
     const inspector = page.getByRole("region", { name: "Selected notes" });
     const rows = inspector.locator("tbody tr");
     const clear = inspector.getByRole("button", { name: "Clear selection" });
-    const markers = neck.locator('[data-note-label], [data-open-string-id][data-active="true"]');
-    const markedAddresses = () => markers.evaluateAll(elements => elements.map(element => {
-      const openStringId = element.getAttribute("data-open-string-id");
-      return openStringId === null
-        ? `${element.getAttribute("data-note-string-id")}-${element.getAttribute("data-note-fret")}`
-        : `${openStringId}-0`;
-    }).sort());
-    const matches = (pitchClass: PitchClass) => findPitchClassLocations(board, pitchClass)
-      .map(({ stringId, fret }) => `${stringId}-${fret}`).sort();
+    const markers = markersIn(neck);
+    const addresses = () => markedAddresses(markers);
 
     await expect(selector).toHaveValue("");
     await expect(selector.locator("option")).toHaveText([
-      "No overlay", "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B",
+      "No overlay", "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "Show All Notes",
     ]);
     await expect(markers).toHaveCount(0);
     await page.keyboard.press("Tab");
@@ -36,7 +43,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
     await page.keyboard.press("Home");
     for (let step = 0; step < 5; step++) await page.keyboard.press("ArrowDown");
     await expect(selector).toHaveValue("4");
-    await expect.poll(markedAddresses).toEqual(matches(4));
+    await expect.poll(addresses).toEqual(matches(4));
     for (const id of [1, 6]) {
       await expect(neck.locator(`[data-open-string-id="${id}"][data-active="true"] + text`)).toHaveText("E");
     }
@@ -44,7 +51,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
     await page.keyboard.press("Tab");
     await expect(open).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect.poll(markedAddresses).toEqual(matches(4));
+    await expect.poll(addresses).toEqual(matches(4));
     await page.keyboard.press("ArrowRight");
     await expect(first).toBeFocused();
     await expect(first).not.toHaveCSS("stroke", "none");
@@ -53,30 +60,82 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
     await first.click();
     await expect(firstMarker).toHaveText("F");
     await expect(rows.nth(1).getByRole("cell")).toHaveText(["1", "1", "F4"]);
-    await expect.poll(markedAddresses).toEqual([...matches(4), "1-1"].sort());
+    await expect.poll(addresses).toEqual([...matches(4), "1-1"].sort());
     await page.screenshot({ path: `.local/neck-review/notes-explorer-${viewport.width}.png` });
 
     await clear.click();
     await expect(rows).toHaveCount(0);
     await expect(firstMarker).toHaveCount(0);
-    await expect.poll(markedAddresses).toEqual(matches(4));
+    await expect.poll(addresses).toEqual(matches(4));
     await first.click();
     await open.click();
     await selector.selectOption({ label: "F" });
     await expect(rows).toHaveCount(2);
     await expect(first).toHaveAttribute("aria-pressed", "true");
     await expect(open).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(markedAddresses).toEqual([...matches(5), "1-0"].sort());
+    await expect.poll(addresses).toEqual([...matches(5), "1-0"].sort());
     await clear.click();
-    await expect.poll(markedAddresses).toEqual(matches(5));
+    await expect.poll(addresses).toEqual(matches(5));
     await first.click();
     await selector.selectOption({ label: "No overlay" });
     await expect(first).toHaveAttribute("aria-pressed", "true");
     await expect(rows.first().getByRole("cell")).toHaveText(["1", "1", "F4"]);
-    await expect.poll(markedAddresses).toEqual(["1-1"]);
+    await expect.poll(addresses).toEqual(["1-1"]);
     await clear.click();
     await expect(markers).toHaveCount(0);
     await first.click();
-    await expect.poll(markedAddresses).toEqual(["1-1"]);
+    await expect.poll(addresses).toEqual(["1-1"]);
+  });
+
+  test(`Show All Notes preserves independent selection at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+
+    const selector = page.getByRole("combobox", { name: "Note overlay" });
+    const area = page.getByRole("region", { name: "Fretboard scroll area" });
+    const neck = area.getByRole("group", { name: "Fretboard neck" });
+    const last = neck.getByRole("button", { name: "String 1, fret 17, A5" });
+    const lastMarker = neck.locator('[data-note-string-id="1"][data-note-fret="17"]');
+    const inspector = page.getByRole("region", { name: "Selected notes" });
+    const rows = inspector.locator("tbody tr");
+    const clear = inspector.getByRole("button", { name: "Clear selection" });
+    const addresses = () => markedAddresses(markersIn(neck));
+    const allAddresses = board.strings.flatMap(({ id }) =>
+      Array.from({ length: board.fretCount + 1 }, (_, fret) => `${id}-${fret}`),
+    ).sort();
+
+    await selector.selectOption({ label: "Show All Notes" });
+    await expect(neck.locator('[data-open-string-id][data-active="true"]')).toHaveCount(6);
+    await expect(neck.locator("[data-note-label]")).toHaveCount(102);
+    await expect.poll(addresses).toEqual(allAddresses);
+    await expect(last).toHaveAttribute("aria-pressed", "false");
+    if (viewport.width === 844) {
+      await expect(last).not.toBeInViewport();
+      await page.screenshot({ path: ".local/neck-review/show-all-notes-844-start.png" });
+    }
+
+    await last.click();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(last).toHaveAttribute("aria-pressed", "true");
+    await expect(lastMarker).toHaveCount(1);
+    await expect(lastMarker).toHaveText("A");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first().getByRole("cell")).toHaveText(["1", "17", "A5"]);
+    if (viewport.width === 844) await expect.poll(() => area.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    await page.screenshot({ path: `.local/neck-review/show-all-notes-${viewport.width}.png` });
+
+    await clear.click();
+    await expect(last).toHaveAttribute("aria-pressed", "false");
+    await expect(rows).toHaveCount(0);
+    await expect.poll(addresses).toEqual(allAddresses);
+
+    await last.click();
+    await selector.selectOption({ label: "E" });
+    await expect.poll(addresses).toEqual([...matches(4), "1-17"].sort());
+    await expect(last).toHaveAttribute("aria-pressed", "true");
+    await expect(rows.first().getByRole("cell")).toHaveText(["1", "17", "A5"]);
+    await selector.selectOption({ label: "No overlay" });
+    await expect.poll(addresses).toEqual(["1-17"]);
+    await expect(last).toHaveAttribute("aria-pressed", "true");
   });
 }

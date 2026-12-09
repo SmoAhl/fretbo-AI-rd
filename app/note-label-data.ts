@@ -16,8 +16,8 @@ export function noteLabelAtLocation(
   return { ...location, text: includeOctave ? formatRegisteredNote(note) : formatNoteSpelling(note) };
 }
 
-export function denseNoteLabels(board: Fretboard): NoteLabel[] {
+export function denseNoteLabels(board: Fretboard, includeOctave = true): NoteLabel[] {
   return board.strings.flatMap(({ id }) => Array.from({ length: board.fretCount + 1 }, (_, fret) =>
-    noteLabelAtLocation(board, { stringId: id, fret }),
+    noteLabelAtLocation(board, { stringId: id, fret }, includeOctave),
   ));
 }
