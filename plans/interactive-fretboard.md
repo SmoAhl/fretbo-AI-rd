@@ -20,10 +20,10 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 is in progress. Task 1 is ready for developer review.
+Milestone 2 is in progress. Task 1 is approved and Task 2 awaits developer review.
 
-- [ ] 2026-12-09T08:28Z — Task 1 implemented and browser-verified. Developer approval is pending.
-- [ ] Task 2 — Inspect and clear manual selections.
+- [x] 2026-12-09T08:34Z — Developer approved Task 1 after browser verification.
+- [ ] 2026-12-09T08:37Z — Task 2 implemented and browser-verified. Developer approval is pending.
 - [ ] Task 3 — Navigate and toggle with the keyboard.
 - [ ] Task 4 — Verify mouse and touch targets on a dense board.
 - [ ] Task 5 — Review the interaction evidence and record developer sign-off.
@@ -63,7 +63,9 @@ Deferred follow-up - Label octave number toggle belongs to the later label-prefe
 ## Outcomes & Retrospective
 
 
-2026-12-09 — Task 1 adds mouse selection on the normal page using shared SVG cell bounds and React state keyed by string ID and fret. At 1280 × 800, Chromium clicked the nut on high E and near the left wire of B-string fret 5. Both showed E4, each toggled independently, and reloading cleared selection. Capture: `.local/neck-review/selected-e4-pair.png`. The sandbox could not launch Chromium and its preview held port 3100. After stopping that preview, `npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts` passed all 8 tests with installed Chromium in 27.7 s. `npm run typecheck` and `git diff --check` passed. The click test sampled the two specified addresses. Developer review is pending.
+2026-12-09 — Task 2 adds an inspector and Clear selection on `/`. The inspector and board use the same domain-formatted labels derived from the selected addresses. At 1280 × 800, Chromium verified separate E4 rows for string 1 fret 0 and string 2 fret 5, plus A5 for string 1 fret 17. Individual deselection removed its row, and Clear selection emptied both the inspector and board. Capture: `.local/neck-review/selection-inspector-1280.png`. `npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts` passed all 9 tests in 27.5 s. `npm run typecheck` and `git diff --check` passed. The inspector interaction was verified at desktop size. Phone inspector interaction remains unverified.
+
+2026-12-09 — Task 1 adds mouse selection on the normal page using shared SVG cell bounds and React state keyed by string ID and fret. At 1280 × 800, Chromium clicked the nut on high E and near the left wire of B-string fret 5. Both showed E4, each toggled independently, and reloading cleared selection. Capture: `.local/neck-review/selected-e4-pair.png`. The sandbox could not launch Chromium and its preview held port 3100. After stopping that preview, `npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts` passed all 8 tests with installed Chromium in 27.7 s. `npm run typecheck` and `git diff --check` passed. The click test sampled the two specified addresses. The developer approved Task 1 on 2026-12-09.
 
 
 2026-11-26 — Milestone 1 closed after visual review at 1280 × 800 and 844 × 390. Each view shows one tuning label per string. The sparse fixture highlights two open strings and nine fretted notes. The dense fixture highlights all 108 locations. The developer accepted label readability and marker placement at frets 1, 12 and 17. On the phone, the sparse and dense boards scroll horizontally within the page so the number 17 and both bounding wires can be seen together. The final geometry check passed all five focused Vitest tests. The implementation run recorded below passed all seven Chromium tests and typecheck.
@@ -195,20 +197,25 @@ Revision note: 2026-12-09 — Split Milestone 2 into five reviewable tasks and s
 
 
 ```text
-Implement only Milestone 2 Task 1 in plans/interactive-fretboard.md, following AGENTS.md.
-On /, make a click anywhere in a string/fret cell toggle its visible selection.
-Key client state by (stringId, fret). Reuse the board configuration from app/page.tsx,
-the bounds in app/note-label-layout.ts and the domain label path in app/note-label-data.ts.
-Highlight the existing tuning label for an open string. Preserve the approved
-drawing and static review fixtures.
+Implement only Milestone 2 Task 2, “Inspect and clear,” in
+plans/interactive-fretboard.md. Follow AGENTS.md. On /, show a selection
+inspector with string, fret, and the domain-formatted note including octave.
+Derive the inspector and board highlights from the existing selected
+addresses in app/fretboard-workbench.tsx. Reuse app/note-label-data.ts.
+Add a native Clear selection button that clears the shared state in one
+action. Give the empty inspector a short empty state. Keep the approved
+drawing and the static sparse and dense review views.
 
-Add e2e/free-selection.spec.ts. From an empty selection, click open high E on
-the nut and B-string fret 5 away from its marker center. Verify both E4 locations
-are selected, either can be removed independently, and reload clears selection.
-Review the bare-SVG hit assertions in e2e/home.spec.ts. Run these in sequence:
-npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts
-npm run typecheck
-Record the actual results in the ExecPlan and return changed files and a rendered
-example showing both selections. Stop at Task 1 review. The inspector, Clear,
-keyboard navigation and dense interaction checks have later checkpoints.
+Extend e2e/free-selection.spec.ts. At 1280 × 800, select open high E and
+B-string fret 5. Verify separate rows with E4 and the correct addresses.
+Select high E fret 17. Verify both high-E rows coexist and fret 17
+reads A5. Deselect one location and verify only its row disappears.
+Activate Clear selection and verify all inspector rows and manual
+highlights disappear. Preserve the existing Task 1 assertions.
+
+Run npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts,
+npm run typecheck and git diff --check. Report the changed files, actual
+results and a screenshot with the inspector populated. Record evidence
+in the ExecPlan and stop for review. Board keyboard navigation and
+interactive dense fixtures remain later tasks.
 ```

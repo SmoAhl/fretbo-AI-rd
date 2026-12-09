@@ -116,6 +116,42 @@ export default function FretboardWorkbench({ review }: { review: string | string
   return (
     <main className="flex min-h-dvh flex-col items-center pt-16 pb-1">
       <h1 className="w-full max-w-2xl px-6 text-3xl font-semibold">FretboAIrd</h1>
+      {!reviewView && (
+        <section aria-labelledby="selection-heading"
+          className="mt-6 w-[94%] rounded-lg border border-[#D5C4A1] p-4 text-sm lg:w-[72.8%]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="selection-heading" className="text-base font-semibold">Selected notes</h2>
+            <button type="button" onClick={() => setSelected([])} disabled={selected.length === 0}
+              className="rounded border border-current px-3 py-1.5 enabled:cursor-pointer disabled:opacity-50">
+              Clear selection
+            </button>
+          </div>
+          {labels.length === 0 ? (
+            <p className="mt-2">No notes selected.</p>
+          ) : (
+            <div className="mt-2 max-h-40 overflow-auto">
+              <table className="w-full text-left tabular-nums">
+                <thead>
+                  <tr>
+                    <th scope="col" className="py-1 font-medium">String</th>
+                    <th scope="col" className="py-1 font-medium">Fret</th>
+                    <th scope="col" className="py-1 font-medium">Note</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {labels.map(({ stringId, fret, text }) => (
+                    <tr key={`${stringId}-${fret}`} className="border-t border-[#D5C4A1]/50">
+                      <td className="py-1">{stringId}</td>
+                      <td className="py-1">{fret}</td>
+                      <td className="py-1">{text}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
       <div role={reviewView ? "region" : undefined} aria-label={reviewView ? "Fretboard scroll area" : undefined}
         className={reviewView ? "mt-auto hidden w-[94%] overflow-x-auto pt-3 md:block lg:w-[72.8%]" : "mt-auto hidden w-[72.8%] pt-3 md:block"}>
         <div className={reviewView ? "min-w-[920px]" : undefined}>
