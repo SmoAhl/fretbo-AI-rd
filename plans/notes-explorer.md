@@ -14,7 +14,8 @@ A guitarist can find one note everywhere on the neck, reveal all 108 locations, 
 - [x] 2026-12-09T09:27Z — Recorded the selector and display choices and prepared four proposed review tasks.
 - [ ] Developer reviews the whole plan and accepts it or requests changes.
 - [x] 2026-12-09T09:42Z — Implemented and verified Task 1 after the developer requested that slice.
-- [ ] Developer reviews the Task 1 diff and rendered board before Task 2.
+- [x] 2026-12-09T09:59Z — Developer approved Task 1.
+- [ ] Implement and review Task 2 using the handoff below.
 - [ ] Implement and review each authorized task in order. Record the actual evidence and developer approval after each.
 - [ ] Record Milestone 3 sign-off in the roadmap and update the [capability overview](../docs/STATUS.md).
 
@@ -35,7 +36,7 @@ The developer chose to show the preferred spelling in the selector. Changing fro
 ## Outcomes & Retrospective
 
 
-Task 1 is ready for developer review. The public selector highlights every match for one pitch class. Browser checks compared the complete E and F address sets with the Fretboard Engine on the shared board at 1280 × 800 and 844 × 390. They verified that Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Tasks 2–4 remain pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
+The developer approved Task 1. The public selector highlights every match for one pitch class. Browser checks compared the complete E and F address sets with the Fretboard Engine on the shared board at 1280 × 800 and 844 × 390. They verified that Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Tasks 2–4 remain pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
 
 ## Context and Orientation
 
@@ -97,20 +98,35 @@ Revision note — 2026-12-09. Expanded the planning brief into a draft ExecPlan 
 ## Proposed implementation prompt
 
 
-For use after plan approval, in the separate coding chat:
+For the separate coding chat:
 
 ```text
-Implement Task 1 only in plans/notes-explorer.md following AGENTS.md. On /, add
-one labeled compact selector for No overlay and the 12 pitch classes. Use the
-workbench's shared board and Fretboard search for addresses, and Music Theory
-for labels. Use sharps and note-only board labels, with registered inspector
-and accessible cell text. Preserve free selection, focus and review fixtures.
+Implement UI v1 Milestone 3, Task 2 only, following AGENTS.md and
+plans/notes-explorer.md, especially Task 2 and Review 2.
 
-Meet Review 1, including the E overlay, an out-of-overlay F4 selection, clear
-and query replacement that preserves hand-picked notes. Add e2e/notes-explorer.spec.ts, run it with
-npm run test:e2e -- e2e/notes-explorer.spec.ts, run typecheck and affected
-existing checks. Show the public result at desktop and landscape phone sizes.
-Update this plan with evidence, report changed files and actual check results,
-then stop for developer review. Show All Notes and preference controls belong
-to later tasks. Leave staging and committing to the developer.
+On /, add “Show All Notes” to the existing Note overlay selector. Keep
+No overlay as the initial value and retain all 12 pitch-class choices.
+In app/fretboard-workbench.tsx, use the shared app/workbench-board.ts board
+and reuse the board traversal and domain-backed formatting in
+app/note-label-data.ts where practical. Show note names with sharps on the
+board and registered notes in the inspector and accessible cell names.
+Keep tuning visible at the nut and preserve the sparse and dense review routes.
+
+Extend e2e/notes-explorer.spec.ts. At 1280 × 800 and 844 × 390, choose
+Show All Notes from /. Compare the full address set on the visible board
+with the shared configuration: six active nut labels and 102 fretted
+labels, each address once. Select high E fret 17. Its marker reads A,
+its inspector row reads A5, and it has one marker and aria-pressed=true.
+Clear selection and verify all 108 addresses remain highlighted. Select
+that A again, switch to E, and verify only the E matches plus the hand-picked
+A are visible. The A5 inspector row and pressed state must persist.
+Return to No overlay and verify the hand-picked A remains.
+
+Run npm run test:e2e -- e2e/notes-explorer.spec.ts and npm run typecheck.
+Run affected existing specs if their behavior or expectations change.
+Show dense public-board captures at both sizes, including fret 17 after
+scrolling on the landscape phone. Record actual results in the ExecPlan,
+report changed files and any unmet criteria, and stop for developer review.
+Spelling and octave controls belong to later tasks. Leave staging and
+committing to the developer.
 ```
