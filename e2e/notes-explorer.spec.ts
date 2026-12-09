@@ -35,19 +35,21 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
 
     await expect(selector).toHaveValue("");
     await expect(selector.locator("option")).toHaveText([
-      "No overlay", "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "Show All Notes",
+      "No overlay", "Show All Notes", "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B",
     ]);
     await expect(markers).toHaveCount(0);
     await page.keyboard.press("Tab");
     await expect(selector).toBeFocused();
     await page.keyboard.press("Home");
-    for (let step = 0; step < 5; step++) await page.keyboard.press("ArrowDown");
+    for (let step = 0; step < 6; step++) await page.keyboard.press("ArrowDown");
     await expect(selector).toHaveValue("4");
     await expect.poll(addresses).toEqual(matches(4));
     for (const id of [1, 6]) {
       await expect(neck.locator(`[data-open-string-id="${id}"][data-active="true"] + text`)).toHaveText("E");
     }
     await expect(open).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("combobox", { name: "Note spelling" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(open).toBeFocused();
     await page.keyboard.press("Enter");
@@ -139,3 +141,61 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
     await expect(last).toHaveAttribute("aria-pressed", "true");
   });
 }
+
+test("spelling changes labels while preserving overlay addresses and selection", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+
+  const overlay = page.getByRole("combobox", { name: "Note overlay" });
+  const spelling = page.getByRole("combobox", { name: "Note spelling" });
+  const neck = page.getByRole("group", { name: "Fretboard neck" });
+  const marker = neck.locator('[data-note-string-id="2"][data-note-fret="2"]');
+  const selectedNote = page.getByRole("region", { name: "Selected notes" }).locator("tbody td").last();
+  const addresses = () => markedAddresses(markersIn(neck));
+
+  async function expectSpelling(short: string, registered: string) {
+    await expect(marker).toHaveText(short);
+    await expect(selectedNote).toHaveText(registered);
+    await expect(neck.getByRole("button", {
+      name: `String 2, fret 2, ${registered}`,
+      pressed: true,
+    })).toBeVisible();
+  }
+
+  await expect(spelling).toHaveValue("sharps");
+  await overlay.selectOption({ label: "C♯" });
+  await neck.getByRole("button", { name: "String 2, fret 2, C♯4" }).click();
+  await expectSpelling("C♯", "C♯4");
+  const singleAddresses = await addresses();
+  expect(singleAddresses).toEqual(matches(1));
+
+  await overlay.focus();
+  await page.keyboard.press("Tab");
+  await expect(spelling).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(spelling).toHaveValue("flats");
+  await expect(overlay).toHaveValue("1");
+  await expect(overlay.locator("option:checked")).toHaveText("D♭");
+  await expectSpelling("D♭", "D♭4");
+  await expect.poll(addresses).toEqual(singleAddresses);
+  await page.screenshot({ path: ".local/neck-review/notes-spelling-flats-844.png" });
+
+  await page.keyboard.press("ArrowUp");
+  await expect(overlay.locator("option:checked")).toHaveText("C♯");
+  await expectSpelling("C♯", "C♯4");
+  await expect.poll(addresses).toEqual(singleAddresses);
+
+  await overlay.selectOption({ label: "Show All Notes" });
+  await expect(markersIn(neck)).toHaveCount(108);
+  const allAddresses = await addresses();
+  await spelling.selectOption({ label: "Flats" });
+  await expectSpelling("D♭", "D♭4");
+  await expect.poll(addresses).toEqual(allAddresses);
+
+  await overlay.selectOption({ label: "No overlay" });
+  await expect.poll(addresses).toEqual(["2-2"]);
+  await expectSpelling("D♭", "D♭4");
+  await spelling.selectOption({ label: "Sharps" });
+  await expectSpelling("C♯", "C♯4");
+  await expect.poll(addresses).toEqual(["2-2"]);
+});

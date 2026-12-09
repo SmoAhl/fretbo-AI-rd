@@ -17,7 +17,8 @@ A guitarist can find one note everywhere on the neck, reveal all 108 locations, 
 - [x] 2026-12-09T09:59Z — Developer approved Task 1.
 - [x] 2026-12-09T10:04Z — Implemented and verified Show All Notes.
 - [x] 2026-12-09T10:12Z — Developer approved Task 2.
-- [ ] Implement and review Task 3 using the handoff below.
+- [x] 2026-12-09T10:21Z — Implemented and verified the Notes spelling preference.
+- [ ] Developer reviews the Task 3 diff and rendered board before Task 4.
 - [ ] Implement and review each authorized task in order. Record the actual evidence and developer approval after each.
 - [ ] Record Milestone 3 sign-off in the roadmap and update the [capability overview](../docs/STATUS.md).
 
@@ -38,7 +39,7 @@ The developer chose to show the preferred spelling in the selector. Changing fro
 ## Outcomes & Retrospective
 
 
-The developer approved Task 1. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. The developer approved Task 2. Tasks 3–4 remain pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
+The developer approved Tasks 1 and 2. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Task 3 applies a Sharps or Flats preference while retaining query identity and manual selection. It awaits developer review. Task 4 remains pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
 
 ## Context and Orientation
 
@@ -91,6 +92,10 @@ After the selection behavior changed, `npm run test:e2e -- e2e/notes-explorer.sp
 Task 2 evidence. The focused Notes explorer command above reported four passing browser cases before Windows test-server teardown stalled. A rerun of `e2e/notes-explorer.spec.ts`, `e2e/home.spec.ts` and `e2e/fretboard-dense-interaction.spec.ts` with the separately started loopback server and temporary Playwright config passed all 13 cases and exited successfully. `npm run typecheck` and `git diff --check` passed. The new cases assert the full address set, both selection transitions and the complete visibility of high E fret 17 after scrolling.
 
 Show All Notes captures are `.local/neck-review/show-all-notes-1280.png`, `.local/neck-review/show-all-notes-844-start.png` and `.local/neck-review/show-all-notes-844.png`. The start view shows the nut and the scrolled view shows fret 17, its A marker and the A5 inspector row.
+
+Task 3 evidence. `npm run test:e2e -- e2e/notes-explorer.spec.ts` reported five passing cases before Windows test-server teardown stalled. A broader run caught the new controls wrapping at 390 × 844 and pushing the board below its expected bottom edge. The controls now use compact spacing and text at narrow widths. After rebuilding, 19 cases passed and exited successfully across `e2e/notes-explorer.spec.ts`, `e2e/fretboard-keyboard.spec.ts`, `e2e/free-selection.spec.ts`, `e2e/home.spec.ts` and `e2e/fretboard-dense-interaction.spec.ts`, using the separately started loopback server and temporary Playwright config. `npm run build`, `npm run typecheck` and `git diff --check` passed.
+
+The Task 3 capture is `.local/neck-review/notes-spelling-flats-844.png`. It shows the D♭ query, Flats preference and selected D♭4 at B-string fret 2. The browser test checks the marker, accessible cell name, inspector and complete address set across the spelling change, then checks selection and spelling in Show All Notes and No overlay.
 
 ## Interfaces and Dependencies
 

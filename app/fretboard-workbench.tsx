@@ -7,7 +7,10 @@ import {
 } from "../domain/fretboard/fretboard.js";
 import { formatNoteSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-text.js";
 import type { PitchClass } from "../domain/music-theory/pitch-pitch-classes-and-spelling/pitch-class.js";
-import { spellingFromPitchClass } from "../domain/music-theory/pitch-pitch-classes-and-spelling/spelling-selection.js";
+import {
+  spellingFromPitchClass,
+  type SpellingPolicy,
+} from "../domain/music-theory/pitch-pitch-classes-and-spelling/spelling-selection.js";
 import {
   calculateFretWireBoundaries,
   FINAL_FRET_WIDTH_RATIO,
@@ -25,10 +28,6 @@ import { board } from "./workbench-board";
 const pitchClasses: readonly PitchClass[] = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
 ];
-const pitchClassOptions = pitchClasses.map((pitchClass) => ({
-  pitchClass,
-  label: formatNoteSpelling(spellingFromPitchClass(pitchClass, "sharps")),
-}));
 
 const fretStart = 52;
 const fretSpan = 1180 - fretStart;
@@ -65,10 +64,16 @@ const cells = createCellGeometry(
 const addressKey = ({ stringId, fret }: FretboardLocation) =>
   `${stringId}-${fret}`;
 const registeredLabels = denseNoteLabels(board);
-const allNoteLabels = denseNoteLabels(board, false);
-const cellLabels = new Map(
-  registeredLabels.map((label) => [addressKey(label), label.text]),
-);
+const allNoteLabels = {
+  sharps: denseNoteLabels(board, false),
+  flats: denseNoteLabels(board, false, "flats"),
+};
+const labelsByAddress = (labels: ReturnType<typeof denseNoteLabels>) =>
+  new Map(labels.map((label) => [addressKey(label), label.text]));
+const accessibleLabels = {
+  sharps: labelsByAddress(registeredLabels),
+  flats: labelsByAddress(denseNoteLabels(board, true, "flats")),
+};
 const shortTuningLabels = new Map(
   strings.map(({ id }) => [
     id,
@@ -88,6 +93,7 @@ function Fretboard({
   explorer,
   dense,
   notes,
+  cellLabels,
   selected,
   onSelect,
 }: {
@@ -95,6 +101,7 @@ function Fretboard({
   explorer: boolean;
   dense: boolean;
   notes: NoteLabelPosition[];
+  cellLabels: ReadonlyMap<string, string>;
   selected: FretboardLocation[];
   onSelect: ((location: FretboardLocation) => void) | undefined;
 }) {
@@ -331,6 +338,7 @@ export default function FretboardWorkbench({
 }) {
   const [overlay, setOverlay] = useState<PitchClass | "all" | null>(null);
   const [selected, setSelected] = useState<FretboardLocation[]>([]);
+  const [spelling, setSpelling] = useState<SpellingPolicy>("sharps");
   function toggle(location: FretboardLocation) {
     setSelected((current) => {
       const remaining = current.filter(
@@ -345,8 +353,10 @@ export default function FretboardWorkbench({
   const dense = review === "dense";
   const sparse = review === "sparse";
   const explorer = !dense && !sparse;
+  const displaySpelling = explorer ? spelling : "sharps";
+  const cellLabels = accessibleLabels[displaySpelling];
   const selectionLabels = selected.map((location) =>
-    noteLabelAtLocation(board, location),
+    noteLabelAtLocation(board, { ...location, spelling: displaySpelling }),
   );
   const matches =
     typeof overlay === "number" ? findPitchClassLocations(board, overlay) : [];
@@ -363,9 +373,9 @@ export default function FretboardWorkbench({
           noteLabelAtLocation(board, location),
         )
       : overlay === "all"
-        ? allNoteLabels
+        ? allNoteLabels[displaySpelling]
         : Array.from(markedLocations.values(), (location) =>
-            noteLabelAtLocation(board, location, false),
+            noteLabelAtLocation(board, { ...location, spelling: displaySpelling }, false),
           );
   const notes = positionNoteLabels(labels, cells);
   const onSelect = sparse ? undefined : toggle;
@@ -435,30 +445,45 @@ export default function FretboardWorkbench({
         FretboAIrd
       </h1>
       {explorer && (
-        <label className="mt-4 flex w-[94%] items-center gap-2 text-sm lg:w-[72.8%] [@media(max-height:450px)]:mt-1">
-          Note overlay
-          <select
-            className="rounded border border-current px-2 py-1"
-            value={overlay ?? ""}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              setOverlay(
-                value === "all"
-                  ? value
-                  : (pitchClasses.find((option) => String(option) === value) ??
-                      null),
-              );
-            }}
-          >
-            <option value="">No overlay</option>
-            <option value="all">Show All Notes</option>
-            {pitchClassOptions.map(({ pitchClass, label }) => (
-              <option key={pitchClass} value={pitchClass}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="mt-4 flex w-[94%] flex-wrap items-center gap-x-2 gap-y-2 text-xs sm:gap-x-4 sm:text-sm lg:w-[72.8%] [@media(max-height:450px)]:mt-1">
+          <label className="flex items-center gap-1 sm:gap-2">
+            Note overlay
+            <select
+              className="rounded border border-current px-1 py-1 sm:px-2"
+              value={overlay ?? ""}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                setOverlay(
+                  value === "all"
+                    ? value
+                    : (pitchClasses.find((option) => String(option) === value) ??
+                        null),
+                );
+              }}
+            >
+              <option value="">No overlay</option>
+              <option value="all">Show All Notes</option>
+              {pitchClasses.map((pitchClass) => (
+                <option key={pitchClass} value={pitchClass}>
+                  {formatNoteSpelling(spellingFromPitchClass(pitchClass, spelling))}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1 sm:gap-2">
+            Note spelling
+            <select
+              className="rounded border border-current px-1 py-1 sm:px-2"
+              value={spelling}
+              onChange={(event) =>
+                setSpelling(event.currentTarget.value === "flats" ? "flats" : "sharps")
+              }
+            >
+              <option value="sharps">Sharps</option>
+              <option value="flats">Flats</option>
+            </select>
+          </label>
+        </div>
       )}
       {explorer && inspector}
       <div
@@ -476,6 +501,7 @@ export default function FretboardWorkbench({
             explorer={explorer}
             dense={dense}
             notes={notes}
+            cellLabels={cellLabels}
             selected={selected}
             onSelect={onSelect}
           />
@@ -492,6 +518,7 @@ export default function FretboardWorkbench({
           explorer={explorer}
           dense={dense}
           notes={notes}
+          cellLabels={cellLabels}
           selected={selected}
           onSelect={onSelect}
         />
