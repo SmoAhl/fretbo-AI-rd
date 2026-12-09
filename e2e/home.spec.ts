@@ -66,7 +66,7 @@ async function checkNeck(page: Page, width: number, height: number) {
     expect(Math.abs(twelfthPair[1]!.y + twelfthPair[1]!.height / 2 - (frame.top + 152 * scale))).toBeLessThan(0.75);
   }
   const labels = svg.locator("[data-open-string-label] + text");
-  await expect(labels).toHaveText(["E4", "B3", "G3", "D3", "A2", "E2"]);
+  await expect(labels).toHaveText(["E", "B", "G", "D", "A", "E"]);
   await expect(svg.locator("[data-open-string-label]")).toHaveCount(6);
   let previousBottom = 0;
   for (const [index, y] of [40, 72, 104, 136, 168, 200].entries()) {
@@ -131,7 +131,7 @@ test("portrait phone board starts at the nut and scrolls to the complete final f
   expect(box).not.toBeNull();
   expect(Math.abs(box!.y + box!.height - 840)).toBeLessThan(1);
   expect(await area.evaluate(el => el.scrollTop)).toBe(0);
-  await expect(svg.locator("[data-open-string-label] + text")).toHaveText(["E4", "B3", "G3", "D3", "A2", "E2"]);
+  await expect(svg.locator("[data-open-string-label] + text")).toHaveText(["E", "B", "G", "D", "A", "E"]);
   for (const label of await svg.locator("[data-open-string-label] + text").all()) {
     const direction = await label.evaluate(el => {
       const matrix = (el as unknown as { getScreenCTM(): { a: number; b: number } }).getScreenCTM();
@@ -221,11 +221,12 @@ async function checkFretNumbers(svg: Locator) {
   }
 }
 
-async function checkOpenLabels(svg: Locator, activeIds: number[]) {
+async function checkOpenLabels(svg: Locator, activeIds: number[], includeOctave = true) {
   const labels = svg.locator('[data-open-string-label]');
   await expect(labels).toHaveCount(6);
   await expect(svg.locator('[data-note-fret="0"]')).toHaveCount(0);
-  for (const [index, text] of ["E4", "B3", "G3", "D3", "A2", "E2"].entries()) {
+  const texts = includeOctave ? ["E4", "B3", "G3", "D3", "A2", "E2"] : ["E", "B", "G", "D", "A", "E"];
+  for (const [index, text] of texts.entries()) {
     const id = index + 1;
     const circle = svg.locator(`[data-open-string-id="${id}"]`);
     await expect(circle).toHaveCount(1);
@@ -289,7 +290,7 @@ test("the sparse note review fixture is opt-in and centers labels in their cells
     await checkFretNumbers(svg);
     await expect(svg.locator("[data-note-label]")).toHaveCount(0);
     await expect(svg.locator("[data-open-string-label]")).toHaveCount(6);
-    await checkOpenLabels(svg, []);
+    await checkOpenLabels(svg, [], false);
     const baseline = await svg.locator('[data-open-string-label]').evaluateAll(elements => elements.map(element => {
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x, y, width, height };

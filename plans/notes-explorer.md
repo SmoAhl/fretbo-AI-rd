@@ -13,6 +13,8 @@ A guitarist can find one note everywhere on the neck, reveal all 108 locations, 
 
 - [x] 2026-12-09T09:27Z — Recorded the selector and display choices and prepared four proposed review tasks.
 - [ ] Developer reviews the whole plan and accepts it or requests changes.
+- [x] 2026-12-09T09:42Z — Implemented and verified Task 1 after the developer requested that slice.
+- [ ] Developer reviews the Task 1 diff and rendered board before Task 2.
 - [ ] Implement and review each authorized task in order. Record the actual evidence and developer approval after each.
 - [ ] Record Milestone 3 sign-off in the roadmap and update the [capability overview](../docs/STATUS.md).
 
@@ -33,23 +35,23 @@ The developer chose to show the preferred spelling in the selector. Changing fro
 ## Outcomes & Retrospective
 
 
-Planning evidence comes from source, tests and the approved roadmap. Milestone 3 behavior and browser checks are pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
+Task 1 is ready for developer review. The public selector highlights every match for one pitch class. Browser checks compared the complete E and F address sets with the Fretboard Engine on the shared board at 1280 × 800 and 844 × 390. They verified that Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Tasks 2–4 remain pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
 
 ## Context and Orientation
 
 
-[The page shell](../app/page.tsx) hosts the [client workbench](../app/fretboard-workbench.tsx), which defines the six-string, 17-fret board once. Its sparse and dense review routes are existing fixtures. Manual selection stores string ID and fret. Equal pitches at different addresses can be selected independently. The public board currently formats selected markers and inspector rows with the same registered text. Its cell names and nut labels are computed before rendering.
+[The page shell](../app/page.tsx) hosts the [client workbench](../app/fretboard-workbench.tsx), which uses the [shared six-string, 17-fret board](../app/workbench-board.ts). Its sparse and dense review routes are existing fixtures. Manual selection stores string ID and fret. Equal pitches at different addresses can be selected independently. The public board shows short note names, with registered text in the inspector and cell names.
 
-The [Fretboard contract](../docs/FRETBOARD_V1.md) owns the addresses of pitch matches. The [Music Theory contract](../docs/MUSIC_THEORY_V1.md) owns note spelling and formatting. Following D017, D022 and D054 in the [decision log](../docs/DECISIONS.md), React owns the query and preferences and SVG draws the results. A query change clears manual selections. Moving focus, changing a preference, or clearing manual selections preserves the query.
+The [Fretboard contract](../docs/FRETBOARD_V1.md) owns the addresses of pitch matches. The [Music Theory contract](../docs/MUSIC_THEORY_V1.md) owns note spelling and formatting. Following D017, D022 and D054 in the [decision log](../docs/DECISIONS.md), React owns the query and preferences and SVG draws the results. Changing the Notes overlay preserves manual selections, including when returning to No overlay. Moving focus, changing a preference, or clearing manual selections preserves the query.
 
 ## Plan of Work
 
 
 **Task 1 — Find one pitch class.** On the public board, provide a labeled compact selector for No overlay and the twelve pitch classes. Use the existing sharp default and note-only board labels. Keep tuning visible at the nut. Render the union of query matches and manually selected addresses, with one marker per address. Make manual selection distinguishable from an overlay match and keyboard focus distinguishable from both. The inspector lists only manual selections. Keep the existing review fixtures available.
 
-**Review 1.** Choose E and compare the entire highlighted address set against the Fretboard Engine on the shared board. Both open E strings must be highlighted. Tap high E fret 1 outside the overlay. Its marker reads F and its inspector row reads F4. Select an E inside the overlay too. Clear selection: the F marker disappears and every E remains. Pick a location again, change to F, and verify that the inspector clears and only F matches remain. Returning to No overlay restores manual exploration. Verify keyboard access to the selector and board on the public page.
+**Review 1.** Choose E and compare the entire highlighted address set against the Fretboard Engine on the shared board. Both open E strings must be highlighted. Tap high E fret 1 outside the overlay. Its marker reads F and its inspector row reads F4. Select an E inside the overlay too. Clear selection: the F marker disappears and every E remains. Pick a location again, change to F, and verify that the inspector and pressed cells retain the hand-picked locations. The overlay contains only F matches. Returning to No overlay leaves the hand-picked locations visible. Verify keyboard access to the selector and board on the public page.
 
-**Task 2 — Show All Notes.** Add the final selector option and derive all addresses from the same board. Reuse Task 1 selection behavior. **Review 2.** On the visible board compare the rendered address set with all six strings at frets 0–17. Expect six active nut labels and 102 fretted labels, each address once. On high E, fret 17 reads A and the inspector reads A5. Clearing selection leaves all 108 locations highlighted. Switching to one pitch class clears the selection and replaces the overlay.
+**Task 2 — Show All Notes.** Add the final selector option and derive all addresses from the same board. Reuse Task 1 selection behavior. **Review 2.** On the visible board compare the rendered address set with all six strings at frets 0–17. Expect six active nut labels and 102 fretted labels, each address once. On high E, fret 17 reads A and the inspector reads A5. Clearing selection leaves all 108 locations highlighted. Switching to one pitch class replaces the overlay and preserves manual selection.
 
 **Task 3 — Switch between sharps and flats.** Apply one spelling preference to selector options, visible note labels, cell names and inspector rows. Keep query identity independent of its text. **Review 3.** Choose C♯ and select B-string fret 2. Switch to flats. The selector and marker show D♭, the inspector shows D♭4, and the same cell remains pressed. Verify the complete highlighted address set is identical before and after the switch. Switch back to sharps and check the same location again.
 
@@ -77,10 +79,18 @@ Reload the public page to restore the initial state. Each scenario can then be r
 
 Record browser observations, command results and approval dates here as tasks land. Link milestone evidence from the roadmap at sign-off. Leave capability status at Milestone 2 until new behavior has been delivered.
 
+Task 1 evidence. `npm run typecheck` passed. `npm run test:e2e -- e2e/notes-explorer.spec.ts` reported two passing cases before Windows test-server teardown stalled. A rerun of the Notes explorer, free selection, keyboard, home, and dense interaction specs against the same production build reported 16 passes and exited successfully. The rerun used a local Playwright config without its managed server, a separately started loopback server and the installed Chromium path through `PLAYWRIGHT_BROWSERS_PATH`. The repository Playwright config required no changes.
+
+Review screenshots are `.local/neck-review/notes-explorer-1280.png` and `.local/neck-review/notes-explorer-844.png`. Both show the E overlay, open E4 and an out-of-overlay F4 selected in amber, and a focus outline around the F cell. The landscape view fits all six strings and retains horizontal scrolling for the last frets.
+
+After the selection behavior changed, `npm run test:e2e -- e2e/notes-explorer.spec.ts` reported both viewport cases passing. The cases cover retaining selected locations on E → F and F → No overlay, and clearing hand-picked notes with an overlay active. The managed server stalled during teardown again and was stopped. Type checking and the diff whitespace check passed.
+
 ## Interfaces and Dependencies
 
 
 Use `findPitchClassLocations(board, pitchClass)` for a single query. The [note data helper](../app/note-label-data.ts) already uses `registeredPitchAtLocation` and `noteFromRegisteredPitch`. Use `spellingFromPitchClass` for option names, `formatNoteSpelling` for short labels and `formatRegisteredNote` for registered text. Preserve SVG geometry and address-based event handling. The plan requires no new package or domain API.
+
+Revision note — 2026-12-09. After trying Task 1, the developer chose to preserve hand-picked notes across Notes overlay changes, including No overlay. Clear selection still clears only hand-picked notes.
 
 Revision note — 2026-12-09. Expanded the planning brief into a draft ExecPlan after the developer chose the selector behavior and requested reviewable implementation tasks.
 
@@ -97,7 +107,7 @@ for labels. Use sharps and note-only board labels, with registered inspector
 and accessible cell text. Preserve free selection, focus and review fixtures.
 
 Meet Review 1, including the E overlay, an out-of-overlay F4 selection, clear
-and query replacement. Add e2e/notes-explorer.spec.ts, run it with
+and query replacement that preserves hand-picked notes. Add e2e/notes-explorer.spec.ts, run it with
 npm run test:e2e -- e2e/notes-explorer.spec.ts, run typecheck and affected
 existing checks. Show the public result at desktop and landscape phone sizes.
 Update this plan with evidence, report changed files and actual check results,

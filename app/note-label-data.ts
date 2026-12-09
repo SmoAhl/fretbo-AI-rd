@@ -1,14 +1,19 @@
 import { registeredPitchAtLocation, type Fretboard, type FretboardLocation } from "../domain/fretboard/fretboard.js";
-import { formatRegisteredNote } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-text.js";
+import { formatNoteSpelling, formatRegisteredNote } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-text.js";
 import { noteFromRegisteredPitch, type SpellingPolicy } from "../domain/music-theory/pitch-pitch-classes-and-spelling/spelling-selection.js";
 
 export type NoteLabelRequest = FretboardLocation & { spelling?: SpellingPolicy };
 export type NoteLabel = FretboardLocation & { text: string };
 
-export function noteLabelAtLocation(board: Fretboard, { stringId, fret, spelling = "sharps" }: NoteLabelRequest): NoteLabel {
+export function noteLabelAtLocation(
+  board: Fretboard,
+  { stringId, fret, spelling = "sharps" }: NoteLabelRequest,
+  includeOctave = true,
+): NoteLabel {
   const location = { stringId, fret };
   const pitch = registeredPitchAtLocation(board, location);
-  return { ...location, text: formatRegisteredNote(noteFromRegisteredPitch(pitch, spelling)) };
+  const note = noteFromRegisteredPitch(pitch, spelling);
+  return { ...location, text: includeOctave ? formatRegisteredNote(note) : formatNoteSpelling(note) };
 }
 
 export function denseNoteLabels(board: Fretboard): NoteLabel[] {

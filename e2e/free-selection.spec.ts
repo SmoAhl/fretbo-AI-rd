@@ -16,10 +16,10 @@ test("equal E4 pitches toggle independently across their full cells", async ({ p
   await expect(board.locator('[data-active="true"], [data-note-label]')).toHaveCount(0);
   await clickOpen();
   await clickFretted();
-  await expect(open).toHaveAttribute("fill", "#D5C4A1");
-  await expect(open.locator("+ text")).toHaveText("E4");
+  await expect(open).toHaveAttribute("fill", "#F5BC62");
+  await expect(open.locator("+ text")).toHaveText("E");
   await expect(fretted).toBeVisible();
-  await expect(fretted).toHaveText("E4");
+  await expect(fretted).toHaveText("E");
   await page.screenshot({ path: ".local/neck-review/selected-e4-pair.png" });
 
   await clickOpen();
@@ -27,7 +27,7 @@ test("equal E4 pitches toggle independently across their full cells", async ({ p
   await expect(fretted).toBeVisible();
   await clickOpen();
   await clickFretted();
-  await expect(open).toHaveAttribute("fill", "#D5C4A1");
+  await expect(open).toHaveAttribute("fill", "#F5BC62");
   await expect(fretted).toHaveCount(0);
   await page.reload();
   await expect(board.locator('[data-active="true"], [data-note-label]')).toHaveCount(0);
