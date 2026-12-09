@@ -20,16 +20,18 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 is in progress. Tasks 1 and 2 are approved. Task 3 awaits developer review.
+Milestone 2 is in progress. Tasks 1 and 2 are approved. Task 3 review is open for portrait phone navigation.
 
 - [x] 2026-12-09T08:34Z — Developer approved Task 1 after browser verification.
 - [x] 2026-12-09T08:45Z — Developer approved Task 2 after desktop browser verification.
-- [ ] 2026-12-09T08:51Z — Task 3 implemented and browser-verified. Developer approval is pending.
-- [ ] Task 4 — Verify mouse and touch targets on a dense board.
+- [ ] Task 3 — Desktop and landscape keyboard checks passed. Resolve the portrait arrow-direction mismatch before closing review.
+- [ ] Task 4 — Verify mouse and touch targets on a dense board after Task 3 review.
 - [ ] Task 5 — Review the interaction evidence and record developer sign-off.
 
 ## Surprises & Discoveries
 
+
+2026-12-09 — The developer observed that arrow keys move focus in a different on-screen direction in the portrait phone view. The keyboard handler uses the landscape fret and string axes in both views, while the portrait SVG rotates the drawing 90° clockwise. Right moves toward higher frets and appears to move down. Down advances to the next physical string and appears to move left. Left and Up show the corresponding inverse mismatch. The current keyboard browser checks cover desktop and landscape only.
 
 The first browser runs stopped during the production build. Turbopack reported a CSS worker connection failure before Playwright created a trace. Preserving the old generated build cache and retrying outside the sandbox with a fresh cache allowed both tests to run.
 
@@ -158,6 +160,8 @@ For Task 1, add the proposed `e2e/free-selection.spec.ts` and run `npm run test:
 ## Validation and Acceptance
 
 
+For the reopened Task 3 review, verify all four on-screen arrow directions on `/` at 390 × 844 with a keyboard. In the rotated portrait view, Up moves toward fret 0, Down toward fret 17, Left toward the next physical string and Right toward the previous physical string. Verify edge clamping and that focus movement preserves selections. Repeat the existing desktop and landscape keyboard checks to protect their mapping.
+
 For milestone 1, use a fixture with nonsequential IDs whose ID order differs from physical order. Check correct rows, monotonically narrowing spaces, centered markers, visible final wire and open tuning with and without markers. Inspect both outer strings and the dense accidental-plus-octave cases at frets 1, 12 and 17. On a phone-width viewport verify scrolling reaches the complete final cell while preserving label and marker size.
 
 For milestone 2, toggle open high E and B-string fret 5 independently: both inspectors' entries must read E4. Select two frets on one string and clear. Select high E at fret 17 and expect A5. Check mouse and touch at frets 1, 12 and 17 with the dense fixture, including adjacent-cell accuracy. Toggle an unmarked location. Starting outside the board, Tab in, arrow to an offscreen fret 17, verify scrolling and focus, toggle with Enter and Space and Tab out in one step. Repeat in reverse with Shift+Tab. Confirm focus movement preserves the selected set. Record how touch was checked and distinguish emulation from a real device.
@@ -198,39 +202,38 @@ Revision note: 2026-12-09 — Split Milestone 2 into five reviewable tasks and s
 ## Proposed implementation prompt
 
 
+The Task 4 handoff below is on hold until the portrait keyboard issue is resolved and Task 3 review closes.
+
 ```text
-Implement only UI v1 Milestone 2 Task 3, “Navigate by keyboard,” following
-plans/interactive-fretboard.md and AGENTS.md.
+Implement only UI v1 Milestone 2 Task 4, “Verify mouse and touch targets
+on a dense board,” following plans/interactive-fretboard.md and AGENTS.md.
 
-On /, make the visible fretboard a single Tab stop with roving tabindex.
-Start at string 1 fret 0. Left/Right move one fret, including fret 0.
-Up/Down move one physical string. Stop at all edges. Keep focus separate
-from selection and visibly distinguish both. Expose each cell's accessible
-name (string, fret and domain-formatted note) and selection state. Ensure
-the interactive SVG exposes its controls to accessibility APIs.
+Make /?review=dense interactive. In app/fretboard-workbench.tsx, reuse
+the existing cell targets, selection toggle, inspector and Clear selection.
+Keep all 108 fixture labels visible and domain-derived. Use manual
+selection state for the inspector, aria-pressed and a distinct visual
+highlight. Show keyboard focus independently. Clear selection must
+remove the manual highlights and inspector rows while preserving all
+fixture labels. Keep / and the static sparse fixture working as before.
 
-In app/fretboard-workbench.tsx, reuse the existing cell bounds, toggle
-handler and inspector state. Derive up/down order from physical string
-positions and the cell's note through app/note-label-data.ts. Enter and
-Space must each toggle once. At 844 × 390, keep the normal landscape board
-readable with board-local horizontal scrolling. Reveal the entire newly
-focused cell without horizontal page overflow. Keep the approved drawing,
-mouse interactions and static review fixtures.
+Add e2e/fretboard-dense-interaction.spec.ts. At 1280 × 800 use real
+Playwright mouse clicks. At 844 × 390 use a touch-enabled context and
+touchscreen taps. For frets 1, 12 and 17, activate points just inside the
+shared boundary between neighboring string cells and assert the exact
+string and fret added to the inspector. Verify that activating the second
+cell leaves the first selected, and that toggling one off preserves the
+other. Scroll the phone board locally to reach fret 17 and verify the
+whole target is in view before tapping. Clear and check that all manual
+selections are gone and all 108 fixture labels remain. Keep the existing
+dense geometry assertions in e2e/home.spec.ts, updating the locator for
+the interactive board where needed.
 
-Add e2e/fretboard-keyboard.spec.ts. At 1280 × 800, verify Tab entry,
-movement in both axes and edge clamping. Check that focus movement
-preserves selections and that Enter/Space each toggle once, with the
-inspector and exposed selection state reflecting the result. Verify Tab
-and Shift+Tab can enter and leave the board in one step. At 844 × 390,
-use arrows to reach an initially offscreen fret 17 and assert the
-focused cell's full bounds are inside the scroll area's client bounds.
-
-Run these checks and report actual outcomes:
-npm run test:e2e -- e2e/fretboard-keyboard.spec.ts e2e/free-selection.spec.ts e2e/home.spec.ts
+Run and report:
+npm run test:e2e -- e2e/fretboard-dense-interaction.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-keyboard.spec.ts
 npm run typecheck
 git diff --check
 
-Return changed files and a landscape screenshot with fret 17 focused.
-Record evidence and verification gaps in the ExecPlan and stop for review.
-Dense-fixture interaction and touch verification belong to Task 4.
+Return changed files and a landscape screenshot after selecting near
+fret 17. Record actual results in the ExecPlan, distinguishing touch
+emulation from any hardware check. Stop at Task 4 review.
 ```
