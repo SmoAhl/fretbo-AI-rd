@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { createFretboard, type FretboardLocation } from "../domain/fretboard/fretboard.js";
 import { calculateFretWireBoundaries, FINAL_FRET_WIDTH_RATIO } from "./fret-wire-layout";
 import { denseNoteLabels, noteLabelAtLocation } from "./note-label-data";
@@ -41,14 +41,41 @@ const stringRows = getStringRows(strings, 40, 200);
 const openStringCenter = (-24 + 20) / 2;
 const cells = createCellGeometry(stringRows, fretBoundaries, { left: -24, right: 20 }, { top: 20, bottom: 220 });
 const tuningLabels = new Map(strings.map(({ id }) => [id, noteLabelAtLocation(board, { stringId: id, fret: 0 }).text]));
+const cellLabels = new Map(denseNoteLabels(board).map(({ stringId, fret, text }) => [`${stringId}-${fret}`, text]));
 
 function Fretboard({ portrait = false, notes, onSelect }: {
   portrait?: boolean;
   notes: NoteLabelPosition[];
   onSelect: ((location: FretboardLocation) => void) | undefined;
 }) {
+  const [activeCell, setActiveCell] = useState<FretboardLocation>({ stringId: strings[0]!.id, fret: 0 });
+
+  function handleCellKey(event: KeyboardEvent<SVGRectElement>, location: FretboardLocation) {
+    const { key } = event;
+    if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      if (!event.repeat) onSelect?.(location);
+      return;
+    }
+
+    let rowIndex = strings.findIndex(({ id }) => id === location.stringId);
+    let { fret } = location;
+    switch (key) {
+      case "ArrowLeft": fret = Math.max(0, fret - 1); break;
+      case "ArrowRight": fret = Math.min(board.fretCount, fret + 1); break;
+      case "ArrowUp": rowIndex = Math.max(0, rowIndex - 1); break;
+      case "ArrowDown": rowIndex = Math.min(strings.length - 1, rowIndex + 1); break;
+      default: return;
+    }
+    event.preventDefault();
+    const keyAtDestination = `${strings[rowIndex]!.id}-${fret}`;
+    event.currentTarget.ownerSVGElement
+      ?.querySelector<SVGRectElement>(`[data-fretboard-cell="${keyAtDestination}"]`)
+      ?.focus({ preventScroll: true });
+  }
+
   return (
-    <svg viewBox={portrait ? "0 0 240 1248" : "-24 0 1248 240"} role="img" aria-label="Fretboard neck"
+    <svg viewBox={portrait ? "0 0 240 1248" : "-24 0 1248 240"} role={onSelect ? "group" : "img"} aria-label="Fretboard neck"
       className={portrait ? "mx-auto block h-[936px] w-[180px] overflow-visible" : "block h-auto w-full overflow-visible"}>
       <g transform={portrait ? "translate(240 24) rotate(90)" : undefined}>
         {Array.from({ length: board.fretCount + 1 }, (_, fret) => {
@@ -89,8 +116,20 @@ function Fretboard({ portrait = false, notes, onSelect }: {
           </g>
         ))}
         {onSelect && Array.from(cells, ([stringId, row]) => row.map((cell, fret) => (
-          <rect key={`${stringId}-${fret}`} x={cell.left} y={cell.top}
+          <rect key={`${stringId}-${fret}`} data-fretboard-cell={`${stringId}-${fret}`}
+            x={cell.left} y={cell.top}
             width={cell.right - cell.left} height={cell.bottom - cell.top}
+            role="button"
+            aria-label={`String ${stringId}, fret ${fret}, ${cellLabels.get(`${stringId}-${fret}`)}`}
+            aria-pressed={notes.some(note => note.stringId === stringId && note.fret === fret)}
+            tabIndex={activeCell.stringId === stringId && activeCell.fret === fret ? 0 : -1}
+            className="focus-visible:stroke-blue-600 focus-visible:outline-none"
+            strokeWidth="2" vectorEffect="non-scaling-stroke"
+            onFocus={event => {
+              setActiveCell({ stringId, fret });
+              event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+            }}
+            onKeyDown={event => handleCellKey(event, { stringId, fret })}
             fill="transparent" onClick={() => onSelect({ stringId, fret })} />
         )))}
       </g>
@@ -152,13 +191,13 @@ export default function FretboardWorkbench({ review }: { review: string | string
           )}
         </section>
       )}
-      <div role={reviewView ? "region" : undefined} aria-label={reviewView ? "Fretboard scroll area" : undefined}
-        className={reviewView ? "mt-auto hidden w-[94%] overflow-x-auto pt-3 md:block lg:w-[72.8%]" : "mt-auto hidden w-[72.8%] pt-3 md:block"}>
-        <div className={reviewView ? "min-w-[920px]" : undefined}>
+      <div role="region" aria-label="Fretboard scroll area" tabIndex={reviewView ? undefined : -1}
+        className="mt-auto hidden w-[94%] overflow-x-auto pt-3 md:block lg:w-[72.8%]">
+        <div className={reviewView ? "min-w-[920px]" : "min-w-[920px] lg:min-w-0"}>
           <Fretboard notes={notes} onSelect={reviewView ? undefined : toggle} />
         </div>
       </div>
-      <div aria-label="Fretboard scroll area" role="region" tabIndex={0}
+      <div aria-label="Fretboard scroll area" role="region" tabIndex={reviewView ? 0 : -1}
         className="mt-auto h-[72dvh] w-[94%] overflow-y-auto md:hidden">
         <Fretboard portrait notes={notes} onSelect={reviewView ? undefined : toggle} />
       </div>

@@ -16,7 +16,7 @@ This document owns system boundaries, data flow and open architectural questions
 | Fretboard | Explicit string IDs, physical positions, registered tuning, available frets and pitch-location mapping. Location alternatives do not establish a simultaneous chord. |
 | Playability | Reusable geometry and finger contacts, concrete validation, bounded template search, musical matching and reviewed-pattern support. General solving and ergonomic ranking are not implemented. |
 | Application (Next.js) | The page passes the review mode to the React workbench, which owns the board configuration and manual selection state and coordinates domain calls for labels. |
-| UI and renderer (React) | Present results and capture interaction. The SVG draws the neck and labels and emits string/fret addresses from full-cell click targets. See the [UI roadmap](ui/README.md) for milestone scope. |
+| UI and renderer (React) | Present results and capture interaction. The SVG draws the neck and labels, manages cell focus and emits string/fret addresses from mouse and keyboard activation. See the [UI roadmap](ui/README.md) for milestone scope. |
 | Later AI integration | Interprets intent and orchestrates the same capabilities as direct application interaction. It does not own musical rules. |
 | Later audio and evaluation | Make results audible and assess complete outcomes without replacing domain validation. |
 

@@ -11,7 +11,7 @@ test("the home page identifies the workbench", async ({ page }) => {
 
 async function checkNeck(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
-  const svg = page.getByRole("img", { name: "Fretboard neck", exact: true });
+  const svg = page.getByRole("group", { name: "Fretboard neck", exact: true });
   const rect = svg.locator('rect[fill="#4A2C25"]');
   await expect(rect).toHaveCount(1);
   await expect(rect).toBeVisible();
@@ -125,7 +125,7 @@ test("the rosewood neck stays centered near the bottom as the viewport changes",
 test("portrait phone board starts at the nut and scrolls to the complete final fret", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const svg = page.getByRole("img", { name: "Fretboard neck" });
+  const svg = page.getByRole("group", { name: "Fretboard neck" });
   const area = page.getByRole("region", { name: "Fretboard scroll area" });
   const box = await area.boundingBox();
   expect(box).not.toBeNull();
@@ -173,7 +173,7 @@ test("fretboard landmarks sit in their spaces at desktop and landscape phone siz
   for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    const svg = page.getByRole("img", { name: "Fretboard neck" });
+    const svg = page.getByRole("group", { name: "Fretboard neck" });
     const landmarks = svg.locator("[data-landmark-fret]");
     await expect(landmarks).toHaveCount(8);
     const wires = await svg.locator("[data-fret-wire]").evaluateAll(elements =>
@@ -285,7 +285,7 @@ test("the sparse note review fixture is opt-in and centers labels in their cells
   for (const viewport of reviewViewports) {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    const svg = page.getByRole("img", { name: "Fretboard neck" });
+    const svg = page.getByRole("group", { name: "Fretboard neck" });
     await checkFretNumbers(svg);
     await expect(svg.locator("[data-note-label]")).toHaveCount(0);
     await expect(svg.locator("[data-open-string-label]")).toHaveCount(6);
@@ -297,11 +297,12 @@ test("the sparse note review fixture is opt-in and centers labels in their cells
     await page.screenshot({ path: `.local/neck-review/notes-empty-${viewport.width}.png`, fullPage: true });
 
     await page.goto("/?review=sparse");
-    await checkFretNumbers(svg);
-    const noteLabels = svg.locator("[data-note-label]");
+    const fixture = page.getByRole("img", { name: "Fretboard neck" });
+    await checkFretNumbers(fixture);
+    const noteLabels = fixture.locator("[data-note-label]");
     await expect(noteLabels).toHaveCount(9);
-    await checkOpenLabels(svg, [1, 6]);
-    const sparseBounds = await svg.locator('[data-open-string-label]').evaluateAll(elements => elements.map(element => {
+    await checkOpenLabels(fixture, [1, 6]);
+    const sparseBounds = await fixture.locator('[data-open-string-label]').evaluateAll(elements => elements.map(element => {
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x, y, width, height };
     }));
@@ -309,15 +310,15 @@ test("the sparse note review fixture is opt-in and centers labels in their cells
     await expect(noteLabels.locator("text")).toHaveText([
       "F4", "F2", "G4", "G2", "E5", "E3", "A5", "A3", "E♭4",
     ]);
-    await expect(noteLabels.and(svg.locator('[data-note-string-id="2"][data-note-fret="4"]'))).toHaveText("E♭4");
-    const { labels } = await checkReviewMarkers(svg);
+    await expect(noteLabels.and(fixture.locator('[data-note-string-id="2"][data-note-fret="4"]'))).toHaveText("E♭4");
+    const { labels } = await checkReviewMarkers(fixture);
     expect(labels.map(({ stringId, fret }) => [stringId, fret])).toEqual([
       [1, 1], [6, 1], [1, 3], [6, 3],
       [1, 12], [6, 12], [1, 17], [6, 17], [2, 4],
     ]);
     await page.screenshot({ path: `.local/neck-review/notes-sparse-${viewport.width}.png`, fullPage: true });
     if (viewport.width === 844) {
-      const marker = svg.locator('[data-note-string-id="2"][data-note-fret="4"]');
+      const marker = fixture.locator('[data-note-string-id="2"][data-note-fret="4"]');
       const circle = (await marker.locator("circle").boundingBox())!;
       const textSize = await marker.locator("text").evaluate(el => Number(el.getAttribute("font-size"))) * circle.width / 30;
       expect(textSize).toBeGreaterThanOrEqual(11);
@@ -327,11 +328,11 @@ test("the sparse note review fixture is opt-in and centers labels in their cells
       await area.evaluate(el => { el.scrollLeft = el.scrollWidth; });
       const clip = (await area.boundingBox())!;
       for (const fret of [16, 17]) {
-        const wire = (await svg.locator(`[data-fret-wire="${fret}"]`).boundingBox())!;
+        const wire = (await fixture.locator(`[data-fret-wire="${fret}"]`).boundingBox())!;
         expect(wire.x - 0.75).toBeGreaterThan(clip.x);
         expect(wire.x + 0.75).toBeLessThan(clip.x + dimensions.width);
       }
-      const number = (await svg.locator('[data-fret-number="17"]').boundingBox())!;
+      const number = (await fixture.locator('[data-fret-number="17"]').boundingBox())!;
       expect(number.x).toBeGreaterThan(clip.x);
       expect(number.x + number.width).toBeLessThan(clip.x + dimensions.width);
       expect(await page.locator("html").evaluate(el => el.scrollWidth)).toBe(viewport.width);

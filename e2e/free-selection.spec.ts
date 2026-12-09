@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("equal E4 pitches toggle independently across their full cells", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  const board = page.getByRole("img", { name: "Fretboard neck" });
+  const board = page.getByRole("group", { name: "Fretboard neck" });
   const open = board.locator('[data-open-string-id="1"]');
   const fretted = board.locator('[data-note-string-id="2"][data-note-fret="5"]');
   const nut = (await board.locator('rect[fill="#E8DCC2"]').boundingBox())!;
@@ -37,7 +37,7 @@ test("the inspector follows cell selection and clears the whole board", async ({
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  const board = page.getByRole("img", { name: "Fretboard neck" });
+  const board = page.getByRole("group", { name: "Fretboard neck" });
   const inspector = page.getByRole("region", { name: "Selected notes" });
   const empty = inspector.getByText("No notes selected.");
   const clear = inspector.getByRole("button", { name: "Clear selection" });

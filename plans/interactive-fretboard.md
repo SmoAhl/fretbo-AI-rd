@@ -20,11 +20,11 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 is in progress. Tasks 1 and 2 are approved. Task 3 is next.
+Milestone 2 is in progress. Tasks 1 and 2 are approved. Task 3 awaits developer review.
 
 - [x] 2026-12-09T08:34Z — Developer approved Task 1 after browser verification.
 - [x] 2026-12-09T08:45Z — Developer approved Task 2 after desktop browser verification.
-- [ ] Task 3 — Navigate and toggle with the keyboard.
+- [ ] 2026-12-09T08:51Z — Task 3 implemented and browser-verified. Developer approval is pending.
 - [ ] Task 4 — Verify mouse and touch targets on a dense board.
 - [ ] Task 5 — Review the interaction evidence and record developer sign-off.
 
@@ -62,6 +62,8 @@ Deferred follow-up - Label octave number toggle belongs to the later label-prefe
 
 ## Outcomes & Retrospective
 
+
+2026-12-09 — Task 3 gives the visible board one Tab stop, exposes cells as named toggle buttons, and keeps focus separate from manual selection. At 1280 × 800, Chromium verified entry and exit in both directions, physical row and fret navigation, edge clamping, and Enter/Space activation reflected in the inspector. At 844 × 390, arrows brought the full final cell into the board's scroll area without horizontal page overflow. Capture: `.local/neck-review/keyboard-fret-17-844.png`. The first run exposed a color serialization assumption and a stale image-role locator. Typecheck also required using the test locator's owner document for the focus sentinel. After those fixes, `npm run test:e2e -- e2e/fretboard-keyboard.spec.ts e2e/free-selection.spec.ts e2e/home.spec.ts` passed 11 tests in 26.7 s. `npm run typecheck` and `git diff --check` passed. Accessible names and pressed states were checked through Playwright roles in Chromium. Screen reader announcements and other browser engines were not exercised. Dense interaction and touch remain Task 4 work.
 
 2026-12-09 — Task 2 adds an inspector and Clear selection on `/`. The inspector and board use the same domain-formatted labels derived from the selected addresses. At 1280 × 800, Chromium verified separate E4 rows for string 1 fret 0 and string 2 fret 5, plus A5 for string 1 fret 17. Individual deselection removed its row, and Clear selection emptied both the inspector and board. Capture: `.local/neck-review/selection-inspector-1280.png`. `npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts` passed all 9 tests in 27.5 s. `npm run typecheck` and `git diff --check` passed. The inspector interaction was verified at desktop size. Phone inspector interaction remains unverified.
 
