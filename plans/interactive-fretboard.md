@@ -20,10 +20,10 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 is in progress. Task 1 is approved and Task 2 awaits developer review.
+Milestone 2 is in progress. Tasks 1 and 2 are approved. Task 3 is next.
 
 - [x] 2026-12-09T08:34Z — Developer approved Task 1 after browser verification.
-- [ ] 2026-12-09T08:37Z — Task 2 implemented and browser-verified. Developer approval is pending.
+- [x] 2026-12-09T08:45Z — Developer approved Task 2 after desktop browser verification.
 - [ ] Task 3 — Navigate and toggle with the keyboard.
 - [ ] Task 4 — Verify mouse and touch targets on a dense board.
 - [ ] Task 5 — Review the interaction evidence and record developer sign-off.
@@ -197,25 +197,38 @@ Revision note: 2026-12-09 — Split Milestone 2 into five reviewable tasks and s
 
 
 ```text
-Implement only Milestone 2 Task 2, “Inspect and clear,” in
-plans/interactive-fretboard.md. Follow AGENTS.md. On /, show a selection
-inspector with string, fret, and the domain-formatted note including octave.
-Derive the inspector and board highlights from the existing selected
-addresses in app/fretboard-workbench.tsx. Reuse app/note-label-data.ts.
-Add a native Clear selection button that clears the shared state in one
-action. Give the empty inspector a short empty state. Keep the approved
-drawing and the static sparse and dense review views.
+Implement only UI v1 Milestone 2 Task 3, “Navigate by keyboard,” following
+plans/interactive-fretboard.md and AGENTS.md.
 
-Extend e2e/free-selection.spec.ts. At 1280 × 800, select open high E and
-B-string fret 5. Verify separate rows with E4 and the correct addresses.
-Select high E fret 17. Verify both high-E rows coexist and fret 17
-reads A5. Deselect one location and verify only its row disappears.
-Activate Clear selection and verify all inspector rows and manual
-highlights disappear. Preserve the existing Task 1 assertions.
+On /, make the visible fretboard a single Tab stop with roving tabindex.
+Start at string 1 fret 0. Left/Right move one fret, including fret 0.
+Up/Down move one physical string. Stop at all edges. Keep focus separate
+from selection and visibly distinguish both. Expose each cell's accessible
+name (string, fret and domain-formatted note) and selection state. Ensure
+the interactive SVG exposes its controls to accessibility APIs.
 
-Run npm run test:e2e -- e2e/free-selection.spec.ts e2e/home.spec.ts,
-npm run typecheck and git diff --check. Report the changed files, actual
-results and a screenshot with the inspector populated. Record evidence
-in the ExecPlan and stop for review. Board keyboard navigation and
-interactive dense fixtures remain later tasks.
+In app/fretboard-workbench.tsx, reuse the existing cell bounds, toggle
+handler and inspector state. Derive up/down order from physical string
+positions and the cell's note through app/note-label-data.ts. Enter and
+Space must each toggle once. At 844 × 390, keep the normal landscape board
+readable with board-local horizontal scrolling. Reveal the entire newly
+focused cell without horizontal page overflow. Keep the approved drawing,
+mouse interactions and static review fixtures.
+
+Add e2e/fretboard-keyboard.spec.ts. At 1280 × 800, verify Tab entry,
+movement in both axes and edge clamping. Check that focus movement
+preserves selections and that Enter/Space each toggle once, with the
+inspector and exposed selection state reflecting the result. Verify Tab
+and Shift+Tab can enter and leave the board in one step. At 844 × 390,
+use arrows to reach an initially offscreen fret 17 and assert the
+focused cell's full bounds are inside the scroll area's client bounds.
+
+Run these checks and report actual outcomes:
+npm run test:e2e -- e2e/fretboard-keyboard.spec.ts e2e/free-selection.spec.ts e2e/home.spec.ts
+npm run typecheck
+git diff --check
+
+Return changed files and a landscape screenshot with fret 17 focused.
+Record evidence and verification gaps in the ExecPlan and stop for review.
+Dense-fixture interaction and touch verification belong to Task 4.
 ```
