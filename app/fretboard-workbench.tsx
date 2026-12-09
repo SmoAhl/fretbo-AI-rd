@@ -42,6 +42,13 @@ const openStringCenter = (-24 + 20) / 2;
 const cells = createCellGeometry(stringRows, fretBoundaries, { left: -24, right: 20 }, { top: 20, bottom: 220 });
 const tuningLabels = new Map(strings.map(({ id }) => [id, noteLabelAtLocation(board, { stringId: id, fret: 0 }).text]));
 const cellLabels = new Map(denseNoteLabels(board).map(({ stringId, fret, text }) => [`${stringId}-${fret}`, text]));
+// Convert screen directions to the board's axes before applying the shared movement rules.
+const portraitArrowKeys = new Map([
+  ["ArrowUp", "ArrowLeft"],
+  ["ArrowDown", "ArrowRight"],
+  ["ArrowLeft", "ArrowDown"],
+  ["ArrowRight", "ArrowUp"],
+]);
 
 function Fretboard({ portrait = false, dense, notes, selected, onSelect }: {
   portrait?: boolean;
@@ -64,7 +71,7 @@ function Fretboard({ portrait = false, dense, notes, selected, onSelect }: {
 
     let rowIndex = strings.findIndex(({ id }) => id === location.stringId);
     let { fret } = location;
-    switch (key) {
+    switch (portrait ? portraitArrowKeys.get(key) : key) {
       case "ArrowLeft": fret = Math.max(0, fret - 1); break;
       case "ArrowRight": fret = Math.min(board.fretCount, fret + 1); break;
       case "ArrowUp": rowIndex = Math.max(0, rowIndex - 1); break;

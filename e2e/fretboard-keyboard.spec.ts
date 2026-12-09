@@ -92,3 +92,64 @@ test("keyboard focus reveals the entire last fret cell in landscape", async ({ p
   expect(await page.locator("html").evaluate(el => el.scrollWidth)).toBe(844);
   await page.screenshot({ path: ".local/neck-review/keyboard-fret-17-844.png" });
 });
+
+test("portrait arrow keys follow the rotated board on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const board = page.getByRole("group", { name: "Fretboard neck" });
+  const cell = (stringId: number, fret: number) => board.getByRole("button", {
+    name: new RegExp(`^String ${stringId}, fret ${fret}, `),
+  });
+  const start = cell(1, 0);
+  const press = (key: string) => page.keyboard.press(key);
+
+  await press("Tab");
+  await expect(start).toBeFocused();
+  await press("Enter");
+  await expect(start).toHaveAttribute("aria-pressed", "true");
+  for (const key of ["ArrowUp", "ArrowRight"]) {
+    await press(key);
+    await expect(start).toBeFocused();
+  }
+
+  const steps = [
+    { key: "ArrowDown", string: 1, fret: 1, axis: "y", sign: 1 },
+    { key: "ArrowLeft", string: 2, fret: 1, axis: "x", sign: -1 },
+    { key: "ArrowUp", string: 2, fret: 0, axis: "y", sign: -1 },
+    { key: "ArrowRight", string: 1, fret: 0, axis: "x", sign: 1 },
+  ] as const;
+  for (const { key, string, fret, axis, sign } of steps) {
+    const before = (await board.locator(":focus").boundingBox())!;
+    await press(key);
+    const next = cell(string, fret);
+    await expect(next).toBeFocused();
+    const after = (await next.boundingBox())!;
+    const center = (box: typeof after) => ({
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+    });
+    expect(sign * (center(after)[axis] - center(before)[axis])).toBeGreaterThan(0);
+    const perpendicular = axis === "x" ? "y" : "x";
+    expect(center(after)[perpendicular]).toBeCloseTo(center(before)[perpendicular], 1);
+  }
+
+  await press("ArrowDown");
+  await press("ArrowLeft");
+  const interior = cell(2, 1);
+  await expect(interior).toBeFocused();
+  await expect(interior).not.toHaveCSS("stroke", "none");
+  await expect(interior).toHaveAttribute("aria-pressed", "false");
+  await page.screenshot({ path: ".local/neck-review/keyboard-focus-390.png" });
+
+  for (let string = 2; string < 6; string++) await press("ArrowLeft");
+  await expect(cell(6, 1)).toBeFocused();
+  await press("ArrowLeft");
+  await expect(cell(6, 1)).toBeFocused();
+  for (let fret = 1; fret < 17; fret++) await press("ArrowDown");
+  await expect(cell(6, 17)).toBeFocused();
+  await press("ArrowDown");
+  await expect(cell(6, 17)).toBeFocused();
+  await expect(board.locator('[tabindex="0"]')).toHaveCount(1);
+  await expect(board.getByRole("button", { pressed: true })).toHaveCount(1);
+  await expect(start).toHaveAttribute("aria-pressed", "true");
+});

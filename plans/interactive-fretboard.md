@@ -20,18 +20,18 @@ A guitarist will be able to inspect the sound at any location on a six-string ne
 - [x] 2026-11-26T08:30Z — Implemented the shared domain label path and the dense review route on `codex/interactive-fretboard`.
 - [x] 2026-11-26T10:43Z — Milestone 1 complete. The developer approved the empty, sparse and dense static board at desktop and phone landscape sizes on `19b53f0`.
 
-Milestone 2 is in progress. Tasks 1, 2 and 4 are approved. The portrait keyboard issue in Task 3 remains open before the Task 5 sign-off.
+Milestone 2 is in progress. Tasks 1, 2 and 4 are approved. The Task 3 portrait keyboard fix awaits developer review before Task 5 sign-off.
 
 - [x] 2026-12-09T08:34Z — Developer approved Task 1 after browser verification.
 - [x] 2026-12-09T08:45Z — Developer approved Task 2 after desktop browser verification.
-- [ ] Task 3 — Desktop and landscape keyboard checks passed. Resolve the portrait arrow-direction mismatch before closing review.
+- [ ] 2026-12-09T09:06Z — Task 3 portrait arrow directions corrected and browser-verified. Developer approval is pending.
 - [x] 2026-12-09T09:03Z — Developer approved Task 4 after Chromium mouse and emulated touch verification.
 - [ ] Task 5 — Review the interaction evidence and record developer sign-off.
 
 ## Surprises & Discoveries
 
 
-2026-12-09 — The developer observed that arrow keys move focus in a different on-screen direction in the portrait phone view. The keyboard handler uses the landscape fret and string axes in both views, while the portrait SVG rotates the drawing 90° clockwise. Right moves toward higher frets and appears to move down. Down advances to the next physical string and appears to move left. Left and Up show the corresponding inverse mismatch. The current keyboard browser checks cover desktop and landscape only.
+2026-12-09 — The developer observed that arrow keys moved focus in a different on-screen direction in the portrait phone view. The original handler used the landscape axes while the portrait SVG rotated the drawing 90° clockwise. Right appeared to move down and Down appeared to move left. The original keyboard checks covered desktop and landscape only. See the portrait fix evidence below.
 
 The first browser runs stopped during the production build. Turbopack reported a CSS worker connection failure before Playwright created a trace. Preserving the old generated build cache and retrying outside the sandbox with a fresh cache allowed both tests to run.
 
@@ -64,6 +64,8 @@ Deferred follow-up - Label octave number toggle belongs to the later label-prefe
 
 ## Outcomes & Retrospective
 
+
+2026-12-09 — The Task 3 portrait fix translates screen arrow keys to the rotated board's axes before applying the existing movement rules. At 390 × 844, Chromium verified all four directions using the destination addresses and cell screen bounds, clamping at all four edges, one roving Tab stop and a preserved selection. Capture: `.local/neck-review/keyboard-focus-390.png`. `npm run test:e2e -- e2e/fretboard-keyboard.spec.ts e2e/home.spec.ts` passed 10 tests in 26.5 s, including the existing desktop and landscape behavior. `npm run typecheck` and `git diff --check` passed. A physical phone with a keyboard was not exercised. Developer review remains pending.
 
 2026-12-09 — Task 4 makes the dense fixture interactive. The inspector, pressed state and amber marker fill derive from manual selections. The 108 domain-derived labels stay visible after Clear selection. Chromium mouse clicks at 1280 × 800 and touchscreen emulation at 844 × 390 activated the first two string cells 2 CSS px to either side of their shared boundary at frets 1, 12 and 17. Tests checked the exact inspector rows, independent toggling and local scrolling to the full fret-17 targets. Capture: `.local/neck-review/dense-selection-844.png` (full page at the landscape viewport). `npm run test:e2e -- e2e/fretboard-dense-interaction.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-keyboard.spec.ts` passed 13 tests in 28.2 s. `npm run typecheck` and `git diff --check` passed. No physical touch hardware was used. The portrait arrow-direction issue remains open in Task 3.
 
@@ -204,7 +206,7 @@ Revision note: 2026-12-09 — Split Milestone 2 into five reviewable tasks and s
 ## Proposed implementation prompt
 
 
-The next handoff addresses the open Task 3 finding before the Task 5 milestone review.
+The handoff below records the Task 3 portrait fix. Developer review is pending before the Task 5 milestone review.
 
 ```text
 Fix only the portrait arrow-direction mismatch in Milestone 2 Task 3.
