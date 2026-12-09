@@ -16,7 +16,8 @@ A guitarist can find one note everywhere on the neck, reveal all 108 locations, 
 - [x] 2026-12-09T09:42Z — Implemented and verified Task 1 after the developer requested that slice.
 - [x] 2026-12-09T09:59Z — Developer approved Task 1.
 - [x] 2026-12-09T10:04Z — Implemented and verified Show All Notes.
-- [ ] Developer reviews the Task 2 diff and rendered board before Task 3.
+- [x] 2026-12-09T10:12Z — Developer approved Task 2.
+- [ ] Implement and review Task 3 using the handoff below.
 - [ ] Implement and review each authorized task in order. Record the actual evidence and developer approval after each.
 - [ ] Record Milestone 3 sign-off in the roadmap and update the [capability overview](../docs/STATUS.md).
 
@@ -37,7 +38,7 @@ The developer chose to show the preferred spelling in the selector. Changing fro
 ## Outcomes & Retrospective
 
 
-The developer approved Task 1. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. Task 2 awaits developer review. Tasks 3–4 remain pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
+The developer approved Task 1. The public selector highlights every match for one pitch class or all notes. Browser checks compared the complete E and F address sets with the Fretboard Engine and checked all 108 Show All Notes addresses at 1280 × 800 and 844 × 390. Clear selection preserves the overlay, Notes overlay changes preserve selections, and keyboard focus moves independently. The developer approved Task 2. Tasks 3–4 remain pending. Scales, chord tones, Playability, audio and persistence belong to other efforts.
 
 ## Context and Orientation
 
@@ -106,32 +107,33 @@ Revision note — 2026-12-09. Expanded the planning brief into a draft ExecPlan 
 For the separate coding chat:
 
 ```text
-Implement UI v1 Milestone 3, Task 2 only, following AGENTS.md and
-plans/notes-explorer.md, especially Task 2 and Review 2.
+Implement UI v1 Milestone 3, Task 3 only, following AGENTS.md and
+plans/notes-explorer.md, especially Task 3 and Review 3.
 
-On /, add “Show All Notes” to the existing Note overlay selector. Keep
-No overlay as the initial value and retain all 12 pitch-class choices.
-In app/fretboard-workbench.tsx, use the shared app/workbench-board.ts board
-and reuse the board traversal and domain-backed formatting in
-app/note-label-data.ts where practical. Show note names with sharps on the
-board and registered notes in the inspector and accessible cell names.
-Keep tuning visible at the nut and preserve the sparse and dense review routes.
+On /, add a labeled, keyboard-accessible preference for Sharps or Flats.
+Default to Sharps. Apply the preference to the pitch-class option names,
+board markers, accessible cell names and inspector rows in No overlay,
+single-pitch-class and Show All Notes views. Keep note names alone on the
+board and registered names in cell labels and inspector rows. Preserve
+the sparse and dense review routes.
 
-Extend e2e/notes-explorer.spec.ts. At 1280 × 800 and 844 × 390, choose
-Show All Notes from /. Compare the full address set on the visible board
-with the shared configuration: six active nut labels and 102 fretted
-labels, each address once. Select high E fret 17. Its marker reads A,
-its inspector row reads A5, and it has one marker and aria-pressed=true.
-Clear selection and verify all 108 addresses remain highlighted. Select
-that A again, switch to E, and verify only the E matches plus the hand-picked
-A are visible. The A5 inspector row and pressed state must persist.
-Return to No overlay and verify the hand-picked A remains.
+Keep the overlay's numeric pitch-class identity and manual string/fret
+addresses independent of spelling. Use Music Theory's spellingFromPitchClass
+and noteFromRegisteredPitch, plus the existing formatters and
+app/note-label-data.ts. Use the same board and location search.
+
+Extend e2e/notes-explorer.spec.ts. On /, choose C♯ and select B-string
+fret 2. Use the preference by keyboard to switch to Flats. Verify the
+selected option and board marker read D♭, the accessible cell name and
+inspector row read D♭4, the cell stays pressed, and the complete marked
+address set equals its pre-switch value. Switch back to Sharps and verify
+C♯ and C♯4 return. In Show All Notes, verify that spelling changes preserve
+all 108 addresses and the selection. Show a public-board capture at
+844 × 390 for review.
 
 Run npm run test:e2e -- e2e/notes-explorer.spec.ts and npm run typecheck.
-Run affected existing specs if their behavior or expectations change.
-Show dense public-board captures at both sizes, including fret 17 after
-scrolling on the landscape phone. Record actual results in the ExecPlan,
-report changed files and any unmet criteria, and stop for developer review.
-Spelling and octave controls belong to later tasks. Leave staging and
-committing to the developer.
+Run affected existing specs as appropriate. Record commands and outcomes
+in the ExecPlan, report changed files and any unmet criteria, and stop
+for developer review. Leave the octave toggle to Task 4 and leave staging
+and committing to the developer.
 ```
