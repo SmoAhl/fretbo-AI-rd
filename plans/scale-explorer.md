@@ -17,8 +17,9 @@ The milestone adds Scales to the public workbench at `/`. This planning pass del
 - [x] 2026-12-10T08:36Z — Task 1 implementation and automated verification complete. Rendered desktop and phone examples inspected.
 - [x] 2026-12-10T09:35Z — Recorded the developer’s approval of Review 1.
 - [x] 2026-12-10T09:36Z — Implemented the tonic and collection pickers and verified Task 2.
-- [ ] Review 2 — Ready for developer review and approval.
-- [ ] Task 3 — Read scale degrees. Complete Review 3.
+- [x] 2026-12-10T10:24Z — Recorded the developer’s approval of Review 2.
+- [x] 2026-12-10T10:25Z — Implemented and verified Notes and Degrees marker labels.
+- [ ] Review 3 — Ready for developer review and approval.
 - [ ] Task 4 — Read intervals. Complete Review 4.
 - [ ] Task 5 — Explore with blank markers. Complete Review 5 and obtain developer sign-off for UI v1 Milestone 4.
 
@@ -47,6 +48,12 @@ The following product choices came from the developer during Milestone 4 plannin
 
 ## Outcomes & Retrospective
 
+
+Task 3 is ready for Review 3. Scales switches between Notes and Degrees. Only member marker text changes. A selected nonmember keeps its note name, and the inspector and accessible names keep their registered notes. The phone toolbar fits on one row at 844 × 390 so the selected-note table and six strings remain visible.
+
+Verification, 2026-12-10. `npm test -- tests/scale-explorer-data.test.ts tests/degrees.test.ts tests/degree-text.test.ts` passed 1,517 tests. `npm run build`, `npm run typecheck`, and `git diff --check` passed. Against the production build, `npm run test:e2e -- --config .local/task1.playwright.config.ts e2e/scale-explorer.spec.ts e2e/notes-explorer.spec.ts e2e/fretboard-keyboard.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-dense-interaction.spec.ts` passed 41 cases before the toolbar spacing adjustment. After the spacing change, all 39 existing cases passed again. Two new open-string visibility assertions initially measured hit targets flush with the SVG viewport boundary and failed on fractional-pixel rounding. Both degree cases passed the focused rerun using the same config and `e2e/scale-explorer.spec.ts --grep "degree labels preserve"` after the assertions measured the rendered labels. The final-fret check still verifies all six full hit targets.
+
+Review captures under `.local/neck-review/` are `scales-task3-degrees-1280.png`, `scales-task3-degrees-844.png`, `scales-task3-open-844.png`, and `scales-task3-last-fret-844.png`. No unmet Task 3 acceptance criterion was found during implementation verification. Developer visual review remains pending.
 
 Review 2 correction, 2026-12-10. The developer requested a shared tonic in both directions. The active single Notes pitch and Scales tonic now use one spelled note. Selecting a Scales tonic activates its matching Notes overlay, including C♭ with its exact spelling. No overlay and Show All Notes affect the Notes display only. The scale collection and manual addresses persist. Build, typecheck and diff checks passed. The separate-server Playwright run passed all 39 cases across Scale Explorer, Notes Explorer, keyboard, home, free selection and dense interaction. Review 2 remains pending.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { scaleLocations, scaleLabelAtLocation } from "./scale-explorer-data";
+import { scaleDegreeText, scaleLocations, scaleLabelAtLocation } from "./scale-explorer-data";
 import type { ScaleType } from "../domain/music-theory/scales-and-modes/scales.js";
 import { type NoteSpelling, pitchClassFromSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-spelling.js";
 import { useState, type KeyboardEvent } from "react";
@@ -376,6 +376,7 @@ export default function FretboardWorkbench({
   const [view, setView] = useState<"notes" | "scales">("notes");
   const [tonic, setTonic] = useState<NoteSpelling>({ letter: "C", accidental: 0 });
   const [collection, setCollection] = useState(scaleCollections[0]!);
+  const [markerLabels, setMarkerLabels] = useState<"notes" | "degrees">("notes");
   const [overlay, setOverlay] = useState<"single" | "all" | null>(null);
   const [selected, setSelected] = useState<FretboardLocation[]>([]);
   const [spelling, setSpelling] = useState<SpellingPolicy>("sharps");
@@ -422,6 +423,11 @@ export default function FretboardWorkbench({
   );
   const matches =
     scale ? scaleLocations(board, tonic, collection.value) : tonicLocations;
+  const degreeLabels = new Map(
+    scale && markerLabels === "degrees"
+      ? matches.map(location => [addressKey(location), scaleDegreeText(tonicClass, collection.value, location.pitch)])
+      : [],
+  );
   const markedLocations = new Map(
     [...matches, ...selected].map((location) => [
       addressKey(location),
@@ -436,9 +442,12 @@ export default function FretboardWorkbench({
         )
       : !scale && overlay === "all"
         ? (includeOctave ? registeredLabels : allNoteLabels)[displaySpelling]
-        : Array.from(markedLocations.values(), (location) =>
-            labelAt(location, includeOctave),
-          );
+        : Array.from(markedLocations, ([key, location]) => {
+            const degree = degreeLabels.get(key);
+            return degree === undefined
+              ? labelAt(location, includeOctave)
+              : { stringId: location.stringId, fret: location.fret, text: degree };
+          });
   const notes = positionNoteLabels(labels, cells);
   const onSelect = sparse ? undefined : toggle;
   const inspector = (
@@ -507,7 +516,7 @@ export default function FretboardWorkbench({
         FretboAIrd
       </h1>
       {explorer && (
-        <div className="mt-4 flex w-[94%] flex-wrap items-center gap-x-2 gap-y-2 text-xs sm:gap-x-4 sm:text-sm lg:w-[72.8%] [@media(max-height:450px)]:mt-1">
+        <div className={`mt-4 flex w-[94%] flex-wrap items-center gap-x-2 gap-y-2 text-xs sm:text-sm lg:w-[72.8%] [@media(max-height:450px)]:mt-1 ${scale ? "lg:gap-x-4" : "sm:gap-x-4"}`}>
           <div role="tablist" aria-label="Explorer view" className="flex gap-2">
             {(["notes", "scales"] as const).map(tab => <button key={tab} id={`tab-${tab}`} role="tab" aria-selected={view === tab} aria-controls="explorer-panel" tabIndex={view === tab ? 0 : -1}
               className="rounded border px-2 py-1 aria-selected:bg-stone-700 aria-selected:text-white"
@@ -526,7 +535,7 @@ export default function FretboardWorkbench({
               <label className="flex items-center gap-1">
                 Tonic
                 <select
-                  className="rounded border border-current px-1 py-1 sm:px-2"
+                  className="rounded border border-current px-1 py-1 lg:px-2"
                   value={formatNoteSpelling(tonic)}
                   onChange={event => {
                     const option = scaleTonics.find(({ label }) => label === event.currentTarget.value);
@@ -542,7 +551,7 @@ export default function FretboardWorkbench({
               <label className="flex items-center gap-1">
                 Collection
                 <select
-                  className="rounded border border-current px-1 py-1 sm:px-2"
+                  className="rounded border border-current px-1 py-1 lg:px-2"
                   value={collection.value}
                   onChange={event => {
                     const option = scaleCollections.find(({ value }) => value === event.currentTarget.value);
@@ -550,6 +559,17 @@ export default function FretboardWorkbench({
                   }}
                 >
                   {scaleCollections.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-1">
+                Marker labels
+                <select
+                  className="rounded border border-current px-1 py-1 lg:px-2"
+                  value={markerLabels}
+                  onChange={event => setMarkerLabels(event.currentTarget.value === "degrees" ? "degrees" : "notes")}
+                >
+                  <option value="notes">Notes</option>
+                  <option value="degrees">Degrees</option>
                 </select>
               </label>
               <span className="sr-only">{formatNoteSpelling(tonic)} {collection.title ?? collection.label}</span>

@@ -3,6 +3,92 @@ import { board } from "../app/workbench-board.js";
 import { findPitchClassLocations } from "../domain/fretboard/fretboard.js";
 import { scalePitchClasses } from "../domain/music-theory/scales-and-modes/scales.js";
 
+for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
+  test(`degree labels preserve the board and registered notes at ${viewport.width}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Scales", exact: true }).click();
+    const tonic = page.getByRole("combobox", { name: "Tonic", exact: true });
+    const collection = page.getByRole("combobox", { name: "Collection", exact: true });
+    const labels = page.getByRole("combobox", { name: "Marker labels", exact: true });
+    const octaves = page.getByRole("checkbox", { name: "Label octave number" });
+    const area = page.getByRole("region", { name: "Fretboard scroll area" });
+    const neck = area.getByRole("group", { name: "Fretboard neck" });
+    const cell = (address: string) => neck.locator(`[data-fretboard-cell="${address}"]`);
+    const marker = (id: number, fret: number) => neck.locator(`[data-note-string-id="${id}"][data-note-fret="${fret}"]`);
+    const markers = neck.locator('[data-note-label], [data-open-string-id][data-active="true"]');
+    const addresses = (markerText?: string) => markers.evaluateAll((elements, text) => elements
+      .filter(el => text === undefined || (el.hasAttribute("data-open-string-id") ? el.nextElementSibling?.textContent : el.textContent) === text)
+      .map(el => el.hasAttribute("data-open-string-id")
+        ? el.getAttribute("data-open-string-id") + "-0"
+        : el.getAttribute("data-note-string-id") + "-" + el.getAttribute("data-note-fret")).sort(), markerText);
+    const pressed = () => neck.locator('[data-fretboard-cell][aria-pressed="true"]')
+      .evaluateAll(elements => elements.map(el => el.getAttribute("data-fretboard-cell")).sort());
+
+    await expect(labels).toHaveValue("notes");
+    await tonic.selectOption("D");
+    await collection.selectOption("minor-pentatonic");
+    await octaves.check();
+    await cell("1-1").click();
+    await cell("1-2").click();
+    await expect(marker(1, 1)).toHaveText("F4");
+    await expect(marker(1, 2)).toHaveText("F♯4");
+    const before = await addresses();
+    const picks = await pressed();
+    const neckBounds = await neck.locator("[data-neck-surface]").boundingBox();
+    await collection.focus();
+    await page.keyboard.press("Tab");
+    await expect(labels).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(labels).toHaveValue("degrees");
+    await expect(marker(1, 1)).toHaveText("♭3");
+    await expect(marker(2, 6)).toHaveText("♭3");
+    await expect(marker(1, 2)).toHaveText("F♯4");
+    await expect(cell("1-1")).toHaveAccessibleName("String 1, fret 1, F4");
+    await expect(page.locator("tbody tr").first().locator("td").last()).toHaveText("F4");
+    expect(await addresses()).toEqual(before);
+    expect(await pressed()).toEqual(picks);
+    expect(await neck.locator("[data-neck-surface]").boundingBox()).toEqual(neckBounds);
+    const allFLocations = findPitchClassLocations(board, 5).map(({ stringId, fret }) => `${stringId}-${fret}`).sort();
+    expect(await addresses("♭3")).toEqual(allFLocations);
+    await expect(neck.locator('[data-open-string-id="4"] + text')).toHaveText("1");
+    for (const string of board.strings) {
+      await expect(neck.locator(`[data-open-string-id="${string.id}"] + text`)).toBeInViewport({ ratio: 1 });
+    }
+    await page.screenshot({ path: `.local/neck-review/scales-task3-degrees-${viewport.width}.png` });
+
+    await octaves.uncheck();
+    expect(await addresses("♭3")).toEqual(allFLocations);
+    await expect(marker(1, 2)).toHaveText("F♯");
+    await expect(cell("1-2")).toHaveAccessibleName("String 1, fret 2, F♯4");
+    await expect(page.locator("tbody tr").last().locator("td").last()).toHaveText("F♯4");
+    await page.getByRole("button", { name: "Clear selection" }).click();
+    await tonic.selectOption("C♭");
+    await collection.selectOption("major");
+    await octaves.check();
+    const openB = cell("2-0");
+    await openB.click();
+    await expect(neck.locator('[data-open-string-id="2"] + text')).toHaveText("1");
+    await expect(openB).toHaveCount(1);
+    await expect(openB).toHaveAccessibleName("String 2, fret 0, C♭4");
+    await expect(openB).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("tbody td").last()).toHaveText("C♭4");
+    if (viewport.width === 844) {
+      await page.screenshot({ path: ".local/neck-review/scales-task3-open-844.png" });
+      await cell("2-16").focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(cell("2-17")).toBeFocused();
+      for (const string of board.strings) {
+        await expect(cell(`${string.id}-17`)).toBeInViewport({ ratio: 1 });
+      }
+      await page.screenshot({ path: ".local/neck-review/scales-task3-last-fret-844.png" });
+    }
+    await labels.selectOption("notes");
+    await expect(neck.locator('[data-open-string-id="2"] + text')).toHaveText("C♭4");
+    await expect(openB).toHaveAttribute("aria-pressed", "true");
+  });
+}
+
 test("the scale controls offer every tonic and collection and share the tonic with Notes", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");

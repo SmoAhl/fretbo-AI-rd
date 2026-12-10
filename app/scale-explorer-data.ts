@@ -4,10 +4,19 @@ import { formatNoteSpelling, formatRegisteredNote } from "../domain/music-theory
 import { type SpellingPolicy } from "../domain/music-theory/pitch-pitch-classes-and-spelling/spelling-selection.js";
 import { scalePitchClasses, type ScaleType } from "../domain/music-theory/scales-and-modes/scales.js";
 import { noteInScale } from "../domain/music-theory/scales-and-modes/scale-spelling.js";
+import { collectionDegreeOfPitchClass } from "../domain/music-theory/degrees-keys-and-spelling/degrees.js";
+import { formatDegreeFormula } from "../domain/music-theory/degrees-keys-and-spelling/degree-text.js";
+import type { PitchClass } from "../domain/music-theory/pitch-pitch-classes-and-spelling/pitch-class.js";
+import { pitchClassFromRegisteredPitch, type RegisteredPitch } from "../domain/music-theory/pitch-pitch-classes-and-spelling/registered-pitch.js";
 
 export function scaleLocations(board: Fretboard, tonic: NoteSpelling, collection: ScaleType) {
   return scalePitchClasses(pitchClassFromSpelling(tonic), collection)
     .flatMap(pitch => findPitchClassLocations(board, pitch));
+}
+
+export function scaleDegreeText(tonic: PitchClass, collection: ScaleType, pitch: RegisteredPitch) {
+  const degree = collectionDegreeOfPitchClass(tonic, collection, pitchClassFromRegisteredPitch(pitch));
+  return degree && formatDegreeFormula(degree.formula);
 }
 
 export function scaleLabelAtLocation(
