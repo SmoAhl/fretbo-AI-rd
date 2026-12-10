@@ -2,7 +2,8 @@ import { findPitchClassLocations, registeredPitchAtLocation, type Fretboard, typ
 import { type NoteSpelling, pitchClassFromSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-spelling.js";
 import { formatNoteSpelling, formatRegisteredNote } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-text.js";
 import { type SpellingPolicy } from "../domain/music-theory/pitch-pitch-classes-and-spelling/spelling-selection.js";
-import { scalePitchClasses, type ScaleType } from "../domain/music-theory/scales-and-modes/scales.js";
+import { scaleIntervalOfPitchClass, scalePitchClasses, type ScaleType } from "../domain/music-theory/scales-and-modes/scales.js";
+import { formatIntervalRole } from "../domain/music-theory/intervals-and-transposition/interval-text.js";
 import { noteInScale } from "../domain/music-theory/scales-and-modes/scale-spelling.js";
 import { collectionDegreeOfPitchClass } from "../domain/music-theory/degrees-keys-and-spelling/degrees.js";
 import { formatDegreeFormula } from "../domain/music-theory/degrees-keys-and-spelling/degree-text.js";
@@ -17,6 +18,11 @@ export function scaleLocations(board: Fretboard, tonic: NoteSpelling, collection
 export function scaleDegreeText(tonic: PitchClass, collection: ScaleType, pitch: RegisteredPitch) {
   const degree = collectionDegreeOfPitchClass(tonic, collection, pitchClassFromRegisteredPitch(pitch));
   return degree && formatDegreeFormula(degree.formula);
+}
+
+export function scaleIntervalText(tonic: PitchClass, collection: ScaleType, pitch: RegisteredPitch) {
+  const interval = scaleIntervalOfPitchClass(tonic, collection, pitchClassFromRegisteredPitch(pitch));
+  return interval && formatIntervalRole(interval);
 }
 
 export function scaleLabelAtLocation(

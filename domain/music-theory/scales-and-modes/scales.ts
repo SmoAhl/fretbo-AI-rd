@@ -121,3 +121,13 @@ export function scaleDegreeOfPitchClass(
   const index = scalePitchClasses(tonic, type).indexOf(pitchClass);
   return index === -1 ? undefined : (index + 1) as ScaleDegree;
 }
+
+/** Return the simple ascending interval role of a collection member. */
+export function scaleIntervalOfPitchClass(
+  tonic: PitchClass,
+  type: ScaleType,
+  pitchClass: PitchClass,
+): SpelledInterval | undefined {
+  const degree = scaleDegreeOfPitchClass(tonic, type, pitchClass);
+  return degree === undefined ? undefined : { ...patternFor(type)[degree - 1]! };
+}

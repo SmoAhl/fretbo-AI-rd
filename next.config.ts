@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Resolve the domain's native ESM specifiers against its TypeScript sources.
   turbopack: {
     resolveAlias: {
+      "../domain/music-theory/intervals-and-transposition/interval-text.js": "./domain/music-theory/intervals-and-transposition/interval-text.ts",
+      "./spelled-transposition.js": "./domain/music-theory/intervals-and-transposition/spelled-transposition.ts",
       "../domain/music-theory/degrees-keys-and-spelling/degrees.js": "./domain/music-theory/degrees-keys-and-spelling/degrees.ts",
       "../domain/music-theory/degrees-keys-and-spelling/degree-text.js": "./domain/music-theory/degrees-keys-and-spelling/degree-text.ts",
       "../domain/music-theory/pitch-pitch-classes-and-spelling/registered-pitch.js": "./domain/music-theory/pitch-pitch-classes-and-spelling/registered-pitch.ts",

@@ -1,6 +1,6 @@
 "use client";
 
-import { scaleDegreeText, scaleLocations, scaleLabelAtLocation } from "./scale-explorer-data";
+import { scaleIntervalText, scaleDegreeText, scaleLocations, scaleLabelAtLocation } from "./scale-explorer-data";
 import type { ScaleType } from "../domain/music-theory/scales-and-modes/scales.js";
 import { type NoteSpelling, pitchClassFromSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-spelling.js";
 import { useState, type KeyboardEvent } from "react";
@@ -376,7 +376,7 @@ export default function FretboardWorkbench({
   const [view, setView] = useState<"notes" | "scales">("notes");
   const [tonic, setTonic] = useState<NoteSpelling>({ letter: "C", accidental: 0 });
   const [collection, setCollection] = useState(scaleCollections[0]!);
-  const [markerLabels, setMarkerLabels] = useState<"notes" | "degrees">("notes");
+  const [markerLabels, setMarkerLabels] = useState<"notes" | "degrees" | "intervals">("notes");
   const [overlay, setOverlay] = useState<"single" | "all" | null>(null);
   const [selected, setSelected] = useState<FretboardLocation[]>([]);
   const [spelling, setSpelling] = useState<SpellingPolicy>("sharps");
@@ -423,9 +423,10 @@ export default function FretboardWorkbench({
   );
   const matches =
     scale ? scaleLocations(board, tonic, collection.value) : tonicLocations;
-  const degreeLabels = new Map(
-    scale && markerLabels === "degrees"
-      ? matches.map(location => [addressKey(location), scaleDegreeText(tonicClass, collection.value, location.pitch)])
+  const roleText = markerLabels === "intervals" ? scaleIntervalText : scaleDegreeText;
+  const roleLabels = new Map(
+    scale && markerLabels !== "notes"
+      ? matches.map(location => [addressKey(location), roleText(tonicClass, collection.value, location.pitch)])
       : [],
   );
   const markedLocations = new Map(
@@ -443,10 +444,10 @@ export default function FretboardWorkbench({
       : !scale && overlay === "all"
         ? (includeOctave ? registeredLabels : allNoteLabels)[displaySpelling]
         : Array.from(markedLocations, ([key, location]) => {
-            const degree = degreeLabels.get(key);
-            return degree === undefined
+            const role = roleLabels.get(key);
+            return role === undefined
               ? labelAt(location, includeOctave)
-              : { stringId: location.stringId, fret: location.fret, text: degree };
+              : { stringId: location.stringId, fret: location.fret, text: role };
           });
   const notes = positionNoteLabels(labels, cells);
   const onSelect = sparse ? undefined : toggle;
@@ -566,10 +567,14 @@ export default function FretboardWorkbench({
                 <select
                   className="rounded border border-current px-1 py-1 lg:px-2"
                   value={markerLabels}
-                  onChange={event => setMarkerLabels(event.currentTarget.value === "degrees" ? "degrees" : "notes")}
+                  onChange={event => {
+                    const value = event.currentTarget.value;
+                    if (value === "notes" || value === "degrees" || value === "intervals") setMarkerLabels(value);
+                  }}
                 >
                   <option value="notes">Notes</option>
                   <option value="degrees">Degrees</option>
+                  <option value="intervals">Intervals</option>
                 </select>
               </label>
               <span className="sr-only">{formatNoteSpelling(tonic)} {collection.title ?? collection.label}</span>

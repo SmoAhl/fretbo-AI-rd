@@ -65,6 +65,17 @@ export function parseSpelledInterval(text: string): SpelledInterval {
   return interval;
 }
 
+/** Format the quality and number of a validated interval. */
+export function formatIntervalRole(interval: SpelledInterval): string {
+  validateSpelledInterval(interval);
+  return compactIntervalRole(interval);
+}
+
+function compactIntervalRole(interval: SpelledInterval): string {
+  const symbol = Object.entries(compactQualities).find(([, quality]) => quality === interval.quality)![0];
+  return `${symbol}${interval.number}`;
+}
+
 /** Format a validated interval with explicit direction; full names cover numbers 1..15. */
 export function formatSpelledInterval(
   interval: SpelledInterval,
@@ -75,8 +86,7 @@ export function formatSpelledInterval(
     throw new RangeError("Interval notation must be compact or full.");
   }
   if (notation === "compact") {
-    const symbol = Object.entries(compactQualities).find(([, quality]) => quality === interval.quality)![0];
-    return `${symbol}${interval.number} ${interval.direction}`;
+    return `${compactIntervalRole(interval)} ${interval.direction}`;
   }
   const name = Object.entries(namedNumbers).find(([, number]) => number === interval.number)?.[0];
   return `${interval.quality} ${name ?? interval.number} ${interval.direction}`;

@@ -62,6 +62,38 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
     await expect(marker(1, 2)).toHaveText("F♯");
     await expect(cell("1-2")).toHaveAccessibleName("String 1, fret 2, F♯4");
     await expect(page.locator("tbody tr").last().locator("td").last()).toHaveText("F♯4");
+    await octaves.check();
+    await labels.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(labels).toHaveValue("intervals");
+    const roles = [[2, "P1"], [5, "m3"], [9, "P5"]] as const;
+    for (const [pitch, text] of roles) {
+      expect(await addresses(text)).toEqual(findPitchClassLocations(board, pitch)
+        .map(({ stringId, fret }) => `${stringId}-${fret}`).sort());
+    }
+    expect(await addresses()).toEqual(before);
+    expect(await pressed()).toEqual(picks);
+    await expect(cell("1-1")).toHaveAccessibleName("String 1, fret 1, F4");
+    await expect(page.locator("tbody tr").first().locator("td").last()).toHaveText("F4");
+    await expect(marker(1, 2)).toHaveText("F♯4");
+    await octaves.uncheck();
+    for (const [pitch, text] of roles) {
+      expect(await addresses(text)).toEqual(findPitchClassLocations(board, pitch)
+        .map(({ stringId, fret }) => `${stringId}-${fret}`).sort());
+    }
+    await expect(neck.locator('[data-open-string-id="1"] + text')).toHaveText("E");
+    // Keep the landscape board fully visible while showing a selected and focused tonic.
+    await cell("1-2").click();
+    await cell("2-3").focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Space");
+    await expect(cell("2-3")).toBeFocused();
+    await expect(cell("2-3")).not.toHaveCSS("stroke", "none");
+    await expect(cell("2-3")).toHaveAttribute("aria-pressed", "true");
+    await expect(marker(2, 3)).toHaveText("P1");
+    await page.screenshot({ path: `.local/neck-review/scales-task4-intervals-${viewport.width}.png` });
+    await labels.selectOption("degrees");
     await page.getByRole("button", { name: "Clear selection" }).click();
     await tonic.selectOption("C♭");
     await collection.selectOption("major");

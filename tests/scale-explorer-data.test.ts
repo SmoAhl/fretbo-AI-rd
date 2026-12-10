@@ -1,10 +1,19 @@
 import { expect, test } from "vitest";
 import { board } from "../app/workbench-board.js";
-import { scaleLocations, scaleLabelAtLocation } from "../app/scale-explorer-data.js";
+import { scaleIntervalText, scaleLocations, scaleLabelAtLocation } from "../app/scale-explorer-data.js";
 import { parseNoteSpelling, formatRegisteredNote, formatNoteSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-text.js";
 import { noteInScale } from "../domain/music-theory/scales-and-modes/scale-spelling.js";
 import { scaleNoteSpellings, type ScaleType } from "../domain/music-theory/scales-and-modes/scales.js";
 import { noteFromRegisteredPitchWithSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/spelling-selection.js";
+
+test("scale interval role text follows the collection pattern across registers", () => {
+  expect([38, 41, 43, 45, 48, 50, 53].map(pitch =>
+    scaleIntervalText(2, "minor-pentatonic", pitch),
+  )).toEqual(["P1", "m3", "P4", "P5", "m7", "P1", "m3"]);
+  expect(scaleIntervalText(2, "minor-pentatonic", 54)).toBeUndefined();
+  expect(scaleIntervalText(0, "lydian", 54)).toBe("A4");
+  expect(scaleIntervalText(0, "locrian", 54)).toBe("d5");
+});
 
 // Independent musical expectations: semitones above the tonic, paired with letter offsets.
 const scaleCases = [

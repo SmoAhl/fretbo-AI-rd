@@ -19,8 +19,9 @@ The milestone adds Scales to the public workbench at `/`. This planning pass del
 - [x] 2026-12-10T09:36Z — Implemented the tonic and collection pickers and verified Task 2.
 - [x] 2026-12-10T10:24Z — Recorded the developer’s approval of Review 2.
 - [x] 2026-12-10T10:25Z — Implemented and verified Notes and Degrees marker labels.
-- [ ] Review 3 — Ready for developer review and approval.
-- [ ] Task 4 — Read intervals. Complete Review 4.
+- [x] 2026-12-10T10:45Z — Recorded the developer’s approval of Review 3.
+- [x] 2026-12-10T10:45Z — Implemented and verified interval marker labels.
+- [ ] Review 4 — Ready for developer review and approval.
 - [ ] Task 5 — Explore with blank markers. Complete Review 5 and obtain developer sign-off for UI v1 Milestone 4.
 
 ## Surprises & Discoveries
@@ -48,6 +49,10 @@ The following product choices came from the developer during Milestone 4 plannin
 
 ## Outcomes & Retrospective
 
+
+Task 4 is ready for Review 4. In D minor pentatonic all D, F and A positions display P1, m3 and P5 respectively. Marker mode and octave changes preserve addresses, selections and registered inspection text. The focused tonic remains distinguishable in the 844 × 390 capture.
+
+Verification, 2026-12-10. `npm test -- tests/interval-text.test.ts tests/scale-explorer-data.test.ts tests/scales.test.ts` passed 728 tests, including the directed interval contract. Build, typecheck and diff checks passed. `npm run test:e2e -- --config .local/task1.playwright.config.ts e2e/scale-explorer.spec.ts e2e/notes-explorer.spec.ts e2e/fretboard-keyboard.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-dense-interaction.spec.ts` passed all 41 cases against the production build. Review captures are `.local/neck-review/scales-task4-intervals-1280.png` and `.local/neck-review/scales-task4-intervals-844.png`. No unmet implementation criteria were found. Developer visual review remains pending.
 
 Task 3 is ready for Review 3. Scales switches between Notes and Degrees. Only member marker text changes. A selected nonmember keeps its note name, and the inspector and accessible names keep their registered notes. The phone toolbar fits on one row at 844 × 390 so the selected-note table and six strings remain visible.
 
