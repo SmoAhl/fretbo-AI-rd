@@ -39,6 +39,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 
     ]);
     await expect(markers).toHaveCount(0);
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("tab", { name: "Notes", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(selector).toBeFocused();
     await page.keyboard.press("Home");
     for (let step = 0; step < 6; step++) await page.keyboard.press("ArrowDown");

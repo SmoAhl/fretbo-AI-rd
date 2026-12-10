@@ -23,6 +23,8 @@ There is no other implemented musical domain hidden behind the UI bootstrap. The
 
 ## Partial product areas and intentionally missing behavior
 
+UI v1 Milestone 4 Task 1 adds Notes/Scales tabs and a major-scale overlay initialized from Notes, with domain-owned member and nonmember spelling. Automated checks passed and developer review is pending. Tonic/collection pickers and additional marker modes remain in the [Scale Explorer plan](../plans/scale-explorer.md).
+
 | Broader area | Existing boundary | Missing behavior |
 | --- | --- | --- |
 | Complete interactive workbench | Milestone 3 complete. The SVG fretboard supports mouse and keyboard selection, a selection inspector, single pitch class highlighting, Show All Notes across 108 locations, Sharps/Flats and optional board octave numbers. Hand-picked notes persist across Notes overlay changes. See the [UI roadmap](ui/README.md). | Scale and chord-tone explorer controls. |

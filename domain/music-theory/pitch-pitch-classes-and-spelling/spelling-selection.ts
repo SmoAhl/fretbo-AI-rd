@@ -48,6 +48,17 @@ export function noteFromRegisteredPitch(
   policy: SpellingPolicy,
 ): RegisteredNote {
   const spelling = spellingFromPitchClass(pitchClassFromRegisteredPitch(pitch), policy);
+  return noteFromRegisteredPitchWithSpelling(pitch, spelling);
+}
+
+/** Preserve an explicit spelling at the matching sounding pitch. */
+export function noteFromRegisteredPitchWithSpelling(
+  pitch: RegisteredPitch,
+  spelling: NoteSpelling,
+): RegisteredNote {
+  if (pitchClassFromRegisteredPitch(pitch) !== pitchClassFromSpelling(spelling)) {
+    throw new RangeError("Spelling must match the sounding pitch.");
+  }
   const displacement = pitchClassFromSpelling({ letter: spelling.letter, accidental: 0 })
     + spelling.accidental;
   // Use exact intermediates at both safe-integer boundaries.

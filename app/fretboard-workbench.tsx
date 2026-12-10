@@ -1,5 +1,7 @@
 "use client";
 
+import { majorScaleLocations, scaleLabelAtLocation } from "./scale-explorer-data";
+import { type NoteSpelling, pitchClassFromSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-spelling.js";
 import { useState, type KeyboardEvent } from "react";
 import {
   findPitchClassLocations,
@@ -93,6 +95,8 @@ const portraitArrowKeys = new Map([
 
 function Fretboard({
   portrait = false,
+  scale = false,
+  tonics = new Set<string>(),
   explorer,
   dense,
   notes,
@@ -102,6 +106,8 @@ function Fretboard({
   onSelect,
 }: {
   portrait?: boolean;
+  scale?: boolean;
+  tonics?: ReadonlySet<string>;
   explorer: boolean;
   dense: boolean;
   notes: NoteLabelPosition[];
@@ -168,7 +174,7 @@ function Fretboard({
           : "block h-auto w-full overflow-visible"
       }
     >
-      <g transform={portrait ? "translate(240 24) rotate(90)" : undefined}>
+      <g transform={portrait ? `translate(240 24) rotate(90)` : undefined}>
         {Array.from({ length: board.fretCount + 1 }, (_, fret) => {
           const x =
             fret === 0
@@ -190,7 +196,7 @@ function Fretboard({
             </text>
           );
         })}
-        <rect x="20" y="20" width="1160" height="200" fill="#4A2C25" />
+        <rect data-neck-surface x="20" y="20" width="1160" height="200" fill="#4A2C25" />
         <rect x="20" y="20" width="32" height="200" fill="#E8DCC2" />
         {fretBoundaries.map((x, index) => (
           <line
@@ -218,15 +224,21 @@ function Fretboard({
         {strings.map(({ id, position }) => {
           const y = stringRows.get(id)!;
           const strokeWidth = 1 + (position - 1) * 0.5;
-          const active = notes.some(
+          const openNote = notes.find(
             (note) => note.stringId === id && note.fret === 0,
           );
+          const active = openNote !== undefined;
+          const tuningText = includeOctave
+            ? (scale ? accessibleLabels.sharps : cellLabels).get(`${id}-0`)
+            : shortTuningLabels.get(id);
           return (
             <g key={id}>
               <circle
                 data-open-string-label
                 data-open-string-id={id}
                 data-active={active}
+                stroke={tonics.has(`${id}-0`) ? "#087F73" : undefined}
+                strokeWidth="4"
                 cx={openStringCenter}
                 cy={y}
                 r="15"
@@ -246,9 +258,7 @@ function Fretboard({
                 fontSize="18"
                 fill={active ? "#30231F" : "white"}
               >
-                {includeOctave
-                  ? cellLabels.get(`${id}-0`)
-                  : shortTuningLabels.get(id)}
+                {(scale ? openNote?.text : undefined) ?? tuningText}
               </text>
               <line
                 data-string-id={id}
@@ -281,8 +291,8 @@ function Fretboard({
                     ? "#F5BC62"
                     : "#D5C4A1"
                 }
-                stroke="#33231F"
-                strokeWidth="1"
+                stroke={tonics.has(`${stringId}-${fret}`) ? "#087F73" : "#33231F"}
+                strokeWidth={tonics.has(`${stringId}-${fret}`) ? 4 : 1}
               />
               <text
                 x={x}
@@ -341,6 +351,8 @@ export default function FretboardWorkbench({
 }: {
   review: string | string[] | undefined;
 }) {
+  const [view, setView] = useState<"notes" | "scales">("notes");
+  const [tonic, setTonic] = useState<NoteSpelling | null>(null);
   const [overlay, setOverlay] = useState<PitchClass | "all" | null>(null);
   const [selected, setSelected] = useState<FretboardLocation[]>([]);
   const [spelling, setSpelling] = useState<SpellingPolicy>("sharps");
@@ -360,12 +372,27 @@ export default function FretboardWorkbench({
   const sparse = review === "sparse";
   const explorer = !dense && !sparse;
   const displaySpelling = explorer ? spelling : "sharps";
-  const cellLabels = accessibleLabels[displaySpelling];
+  const scale = explorer && view === "scales" && tonic !== null;
+  const labelAt = (location: FretboardLocation, octaves = true) => scale
+    ? scaleLabelAtLocation(board, location, tonic, spelling, octaves)
+    : noteLabelAtLocation(board, { ...location, spelling: displaySpelling }, octaves);
+  const cellLabels = scale ? labelsByAddress(denseNoteLabels(board).map(location => labelAt(location))) : accessibleLabels[displaySpelling];
+  const tonics = new Set(scale ? findPitchClassLocations(board, pitchClassFromSpelling(tonic)).map(addressKey) : []);
+  function switchView(next: "notes" | "scales") {
+    if (next === "scales") {
+      if (typeof overlay === "number") {
+        setTonic(spellingFromPitchClass(overlay, spelling));
+      } else if (tonic === null) {
+        setTonic(spellingFromPitchClass(0, spelling));
+      }
+    }
+    setView(next);
+  }
   const selectionLabels = selected.map((location) =>
-    noteLabelAtLocation(board, { ...location, spelling: displaySpelling }),
+    labelAt(location),
   );
   const matches =
-    typeof overlay === "number" ? findPitchClassLocations(board, overlay) : [];
+    scale ? majorScaleLocations(board, tonic) : typeof overlay === "number" ? findPitchClassLocations(board, overlay) : [];
   const markedLocations = new Map(
     [...matches, ...selected].map((location) => [
       addressKey(location),
@@ -378,10 +405,10 @@ export default function FretboardWorkbench({
       ? sparseNoteFixture.map((location) =>
           noteLabelAtLocation(board, location),
         )
-      : overlay === "all"
+      : !scale && overlay === "all"
         ? (includeOctave ? registeredLabels : allNoteLabels)[displaySpelling]
         : Array.from(markedLocations.values(), (location) =>
-            noteLabelAtLocation(board, { ...location, spelling: displaySpelling }, includeOctave),
+            labelAt(location, includeOctave),
           );
   const notes = positionNoteLabels(labels, cells);
   const onSelect = sparse ? undefined : toggle;
@@ -452,7 +479,21 @@ export default function FretboardWorkbench({
       </h1>
       {explorer && (
         <div className="mt-4 flex w-[94%] flex-wrap items-center gap-x-2 gap-y-2 text-xs sm:gap-x-4 sm:text-sm lg:w-[72.8%] [@media(max-height:450px)]:mt-1">
-          <label className="flex items-center gap-1 sm:gap-2">
+          <div role="tablist" aria-label="Explorer view" className="flex gap-2">
+            {(["notes", "scales"] as const).map(tab => <button key={tab} id={`tab-${tab}`} role="tab" aria-selected={view === tab} aria-controls="explorer-panel" tabIndex={view === tab ? 0 : -1}
+              className="rounded border px-2 py-1 aria-selected:bg-stone-700 aria-selected:text-white"
+              onClick={() => switchView(tab)}
+              onKeyDown={event => {
+                if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+                  event.preventDefault();
+                  const next = event.key === "Home" ? "notes" : event.key === "End" ? "scales" : view === "notes" ? "scales" : "notes";
+                  switchView(next);
+                  document.getElementById(`tab-${next}`)?.focus();
+                }
+              }}>{tab === "notes" ? "Notes" : "Scales"}</button>)}
+          </div>
+          {scale && <span>{formatNoteSpelling(tonic)} major (Ionian)</span>}
+          <label hidden={view !== "notes"} className={view === "notes" ? "flex items-center gap-1 sm:gap-2" : "hidden"}>
             Note overlay
             <select
               className="rounded border border-current px-1 py-1 sm:px-2"
@@ -476,7 +517,7 @@ export default function FretboardWorkbench({
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-1 sm:gap-2">
+          <label hidden={view !== "notes"} className={view === "notes" ? "flex items-center gap-1 sm:gap-2" : "hidden"}>
             Note spelling
             <select
               className="rounded border border-current px-1 py-1 sm:px-2"
@@ -499,6 +540,7 @@ export default function FretboardWorkbench({
           </label>
         </div>
       )}
+      <div id="explorer-panel" role={explorer ? "tabpanel" : undefined} aria-labelledby={explorer ? `tab-${view}` : undefined} className="contents">
       {explorer && inspector}
       <div
         role="region"
@@ -512,6 +554,8 @@ export default function FretboardWorkbench({
           }
         >
           <Fretboard
+            scale={scale}
+            tonics={tonics}
             explorer={explorer}
             dense={dense}
             notes={notes}
@@ -530,6 +574,8 @@ export default function FretboardWorkbench({
       >
         <Fretboard
           portrait
+          scale={scale}
+          tonics={tonics}
           explorer={explorer}
           dense={dense}
           notes={notes}
@@ -540,6 +586,7 @@ export default function FretboardWorkbench({
         />
       </div>
       {dense && inspector}
+      </div>
     </main>
   );
 }

@@ -6,11 +6,11 @@ Plans record one effort, not the project roadmap. Follow the [ExecPlan protocol]
 
 ## Active efforts
 
-No implementation effort is currently under way.
+- [Full-neck scale explorer](scale-explorer.md) — UI v1 Milestone 4. Task 1 is ready for developer review.
 
 ## Planned efforts
 
-- [Full-neck scale explorer](scale-explorer.md) — UI v1 Milestone 4. Five tasks with individual developer reviews, starting with opening a major scale from Notes. Implementation awaits a separate request.
+Scale Explorer Tasks 2–5 await their preceding reviews and implementation requests.
 
 ## Completed history
 

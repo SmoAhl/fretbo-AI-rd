@@ -1,8 +1,8 @@
-import { type NoteSpelling, pitchClassFromSpelling } from "../pitch-pitch-classes-and-spelling/note-spelling.js";
+import { noteFromRegisteredPitchWithSpelling } from "../pitch-pitch-classes-and-spelling/spelling-selection.js";
+import { type NoteSpelling } from "../pitch-pitch-classes-and-spelling/note-spelling.js";
 import {
   type RegisteredNote,
   type RegisteredPitch,
-  registeredPitchFromNote,
   transposeRegisteredPitch,
 } from "../pitch-pitch-classes-and-spelling/registered-pitch.js";
 import { type IntervalDirection } from "../intervals-and-transposition/spelled-transposition.js";
@@ -65,11 +65,6 @@ export function registeredRunNotes(
   return pitches.map((pitch, index) => {
     const position = scalePosition(index, spellings.length, direction);
     const spelling = spellings[position.degree]!;
-    const naturalClass = pitchClassFromSpelling({ letter: spelling.letter, accidental: 0 });
-    // Subtraction may exceed safe Number arithmetic even when pitch itself is safe.
-    const octave = Number((BigInt(pitch) - BigInt(naturalClass + spelling.accidental)) / 12n);
-    const note: RegisteredNote = { ...spelling, octave };
-    registeredPitchFromNote(note);
-    return note;
+    return noteFromRegisteredPitchWithSpelling(pitch, spelling);
   });
 }
