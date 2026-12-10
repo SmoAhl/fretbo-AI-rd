@@ -23,7 +23,7 @@ There is no other implemented musical domain hidden behind the UI bootstrap. The
 
 ## Partial product areas and intentionally missing behavior
 
-UI v1 Milestone 4 includes the approved Notes/Scales tabs and 21 tonic spellings across nine collections. Notes and Scales share a spelled tonic, and Scales retains its chosen collection. Music Theory supplies member and nonmember spelling. Task 2 is approved. Task 3 is approved. The Intervals marker mode is ready for Task 4 review. Blank markers remain in the [Scale Explorer plan](../plans/scale-explorer.md).
+UI v1 Milestone 4 includes the approved Notes/Scales tabs and 21 tonic spellings across nine collections. Notes and Scales share a spelled tonic, and Scales retains its chosen collection. Music Theory supplies member and nonmember spelling. Tasks 1–4 are approved. Blank markers are implemented and ready for Review 5. Milestone sign-off remains pending in the [Scale Explorer plan](../plans/scale-explorer.md).
 
 | Broader area | Existing boundary | Missing behavior |
 | --- | --- | --- |

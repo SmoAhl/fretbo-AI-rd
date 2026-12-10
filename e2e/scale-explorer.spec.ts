@@ -3,6 +3,106 @@ import { board } from "../app/workbench-board.js";
 import { findPitchClassLocations } from "../domain/fretboard/fretboard.js";
 import { scalePitchClasses } from "../domain/music-theory/scales-and-modes/scales.js";
 
+test.describe("blank markers", () => {
+  test.use({ hasTouch: true });
+
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
+    test(`Blank preserves interaction and inspection at ${viewport.width}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      const notes = page.getByRole("tab", { name: "Notes", exact: true });
+      const scales = page.getByRole("tab", { name: "Scales", exact: true });
+      await scales.click();
+      await page.getByRole("combobox", { name: "Tonic", exact: true }).selectOption("E♭");
+      const labels = page.getByRole("combobox", { name: "Marker labels", exact: true });
+      const octaves = page.getByRole("checkbox", { name: "Label octave number" });
+      const clear = page.getByRole("button", { name: "Clear selection" });
+      const neck = page.getByRole("group", { name: "Fretboard neck" });
+      const cell = (address: string) => neck.locator(`[data-fretboard-cell="${address}"]`);
+      const active = neck.locator('[data-note-label], [data-open-string-id][data-active="true"]');
+      const addresses = () => active.evaluateAll(elements => elements.map(el => el.hasAttribute("data-open-string-id")
+        ? el.getAttribute("data-open-string-id") + "-0"
+        : el.getAttribute("data-note-string-id") + "-" + el.getAttribute("data-note-fret")).sort());
+      const pressed = () => neck.locator('[data-fretboard-cell][aria-pressed="true"]')
+        .evaluateAll(elements => elements.map(el => el.getAttribute("data-fretboard-cell")).sort());
+      const overlay = await addresses();
+      await cell("4-1").tap();
+      await cell("2-0").tap();
+      const expected = [...overlay, "2-0"].sort();
+      const picks = ["2-0", "4-1"];
+      for (const mode of ["notes", "degrees", "intervals", "blank"]) {
+        await labels.selectOption(mode);
+        expect(await addresses()).toEqual(expected);
+        expect(await pressed()).toEqual(picks);
+      }
+
+      const activeText = neck.locator('[data-note-label] text, [data-open-string-id][data-active="true"] + text');
+      await expect(activeText).toHaveText(expected.map(() => ""));
+      await expect(neck.locator("[data-tuning-label]")).toHaveCount(0);
+      const openLabels = neck.locator("[data-open-string-id] + text");
+      await expect(openLabels).toHaveText(board.strings.map(() => ""));
+      await expect(cell("4-1")).toHaveAccessibleName("String 4, fret 1, E♭3");
+      await expect(cell("2-0")).toHaveAccessibleName("String 2, fret 0, B3");
+      await expect(page.locator("tbody tr td:last-child")).toHaveText(["E♭3", "B3"]);
+
+      await labels.focus();
+      await page.keyboard.press("Tab");
+      await expect(octaves).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(openLabels).toHaveText(board.strings.map(() => ""));
+      await expect(activeText).toHaveText(expected.map(() => ""));
+      await page.keyboard.press("Tab");
+      await expect(clear).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(cell("2-0")).toBeFocused();
+      await page.keyboard.press("ArrowRight");
+      await expect(cell("2-1")).toBeFocused();
+      expect(await pressed()).toEqual(picks);
+      await page.keyboard.press("Shift+Tab");
+      await expect(clear).toBeFocused();
+
+      await cell("4-0").focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(cell("4-1")).toBeFocused();
+      await expect(cell("4-1")).toHaveAttribute("aria-pressed", "true");
+      await expect(cell("4-1")).not.toHaveCSS("stroke", "none");
+      await page.screenshot({ path: `.local/neck-review/scales-task5-blank-${viewport.width}.png` });
+      await notes.click();
+      await expect(octaves).toBeChecked();
+      await expect(page.getByLabel("Note overlay").locator("option:checked")).toHaveText("E♭");
+      await scales.click();
+      await expect(labels).toHaveValue("blank");
+      expect(await pressed()).toEqual(picks);
+      await labels.selectOption("notes");
+      await expect(neck.locator('[data-note-string-id="4"][data-note-fret="1"]')).toHaveText("E♭3");
+      await expect(neck.locator('[data-open-string-id="1"] + text')).toHaveText("E4");
+      await page.screenshot({ path: `.local/neck-review/scales-task5-notes-${viewport.width}.png` });
+      if (viewport.width === 844) {
+        await cell("1-16").focus();
+        await page.keyboard.press("ArrowRight");
+        for (const string of board.strings) {
+          await expect(cell(`${string.id}-17`)).toBeInViewport({ ratio: 1 });
+        }
+        await page.screenshot({ path: ".local/neck-review/scales-task5-last-fret-844.png" });
+      }
+
+      await labels.selectOption("blank");
+      await cell("1-0").tap();
+      expect(await pressed()).toEqual(["1-0", ...picks]);
+      await expect(neck.locator('[data-open-string-id="1"] + text')).toHaveText("");
+      await clear.click();
+      expect(await pressed()).toEqual([]);
+      expect(await addresses()).toEqual(overlay);
+      await expect(openLabels).toHaveText(board.strings.map(() => ""));
+      await expect(page.locator("tbody tr")).toHaveCount(0);
+      await page.getByRole("combobox", { name: "Tonic", exact: true }).selectOption("C");
+      await page.getByRole("combobox", { name: "Collection", exact: true }).selectOption("locrian");
+      await expect(neck.locator('[data-open-string-id][data-active="false"]')).toHaveCount(6);
+      await expect(openLabels).toHaveText(board.strings.map(() => ""));
+    });
+  }
+});
+
 for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
   test(`degree labels preserve the board and registered notes at ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);

@@ -21,8 +21,9 @@ The milestone adds Scales to the public workbench at `/`. This planning pass del
 - [x] 2026-12-10T10:25Z — Implemented and verified Notes and Degrees marker labels.
 - [x] 2026-12-10T10:45Z — Recorded the developer’s approval of Review 3.
 - [x] 2026-12-10T10:45Z — Implemented and verified interval marker labels.
-- [ ] Review 4 — Ready for developer review and approval.
-- [ ] Task 5 — Explore with blank markers. Complete Review 5 and obtain developer sign-off for UI v1 Milestone 4.
+- [x] 2026-12-10T10:50Z — Recorded the developer’s approval of Review 4.
+- [x] 2026-12-10T10:50Z — Implemented and verified Blank marker mode.
+- [ ] Review 5 — Ready for developer review and Milestone 4 sign-off.
 
 ## Surprises & Discoveries
 
@@ -49,6 +50,14 @@ The following product choices came from the developer during Milestone 4 plannin
 
 ## Outcomes & Retrospective
 
+
+Review 5 correction, 2026-12-10. Blank now hides text on every fretboard marker, including inactive open-string tuning. Notes restores tuning on inactive open strings. The browser test verifies the reported C Locrian case with all six open strings inactive, both review widths, and the octave toggle. Repeating the six-spec separate-server run below passed all 43 cases in 38.7 seconds. Build, typecheck and diff checks passed. The Blank review captures were refreshed.
+
+Task 5 is ready for Review 5. Blank hides active marker text while keeping highlighted positions, tonic outlines, selection, focus and inactive open-string tuning. The inspector and accessible names retain registered notes. Touch and keyboard checks at both review sizes verify all four marker modes, tab restoration, the shared octave setting and the complete final fret after scrolling.
+
+Verification, 2026-12-10. `npm run build`, `npm run typecheck`, and `git diff --check` passed. `npm run test:e2e -- --config .local/task1.playwright.config.ts e2e/scale-explorer.spec.ts e2e/notes-explorer.spec.ts e2e/fretboard-keyboard.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-dense-interaction.spec.ts` passed all 43 cases in 39.0 seconds against a separately started production server. The regression cases include both review routes. No unmet implementation criteria were found. Developer visual review and Milestone 4 sign-off remain pending.
+
+Review captures under `.local/neck-review/` are `scales-task5-blank-1280.png`, `scales-task5-blank-844.png`, `scales-task5-notes-1280.png`, `scales-task5-notes-844.png`, and `scales-task5-last-fret-844.png`.
 
 Task 4 is ready for Review 4. In D minor pentatonic all D, F and A positions display P1, m3 and P5 respectively. Marker mode and octave changes preserve addresses, selections and registered inspection text. The focused tonic remains distinguishable in the 844 × 390 capture.
 
@@ -143,7 +152,7 @@ Extend the marker control with Intervals. Reuse the simple ascending interval fo
 ### Task 5 — Hide marker text and review the complete explorer
 
 
-Add Blank to the marker control. Hide marker text for members and manual picks while keeping the marker shapes, tonic cue, focus, selection, tuning text, accessible names and registered inspector rows. Restore the active mode on returning to Scales within the session.
+Add Blank to the marker control. Hide all marker text, including tuning text at inactive open strings, while keeping marker shapes, the tonic cue, focus, selection, accessible names and registered inspector rows. Restore the active mode on returning to Scales within the session.
 
 **Automated acceptance.** Compare complete address sets across Notes, Degrees, Intervals and Blank for one query with both a picked member and a picked nonmember. Check no marker has visible text in Blank, separate tuning tags are absent, and the two cells still have distinct registered names. Operate the checkbox, pick, move focus and clear in Blank. Only manual selections should change on a pick or clear. Exercise Notes → Scales → Notes with the octave setting changed in Scales.
 

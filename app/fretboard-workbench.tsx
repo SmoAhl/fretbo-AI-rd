@@ -116,6 +116,7 @@ const portraitArrowKeys = new Map([
 ]);
 
 function Fretboard({
+  blankMarkers,
   portrait = false,
   scale = false,
   tonics = new Set<string>(),
@@ -127,6 +128,7 @@ function Fretboard({
   selected,
   onSelect,
 }: {
+  blankMarkers: boolean;
   portrait?: boolean;
   scale?: boolean;
   tonics?: ReadonlySet<string>;
@@ -280,7 +282,7 @@ function Fretboard({
                 fontSize="18"
                 fill={active ? "#30231F" : "white"}
               >
-                {openNote?.text ?? tuningText}
+                {!blankMarkers && (openNote?.text ?? tuningText)}
               </text>
               <line
                 data-string-id={id}
@@ -325,7 +327,7 @@ function Fretboard({
                 fontWeight="600"
                 fill="#30231F"
               >
-                {text}
+                {!blankMarkers && text}
               </text>
             </g>
           ))}
@@ -376,7 +378,7 @@ export default function FretboardWorkbench({
   const [view, setView] = useState<"notes" | "scales">("notes");
   const [tonic, setTonic] = useState<NoteSpelling>({ letter: "C", accidental: 0 });
   const [collection, setCollection] = useState(scaleCollections[0]!);
-  const [markerLabels, setMarkerLabels] = useState<"notes" | "degrees" | "intervals">("notes");
+  const [markerLabels, setMarkerLabels] = useState<"notes" | "degrees" | "intervals" | "blank">("notes");
   const [overlay, setOverlay] = useState<"single" | "all" | null>(null);
   const [selected, setSelected] = useState<FretboardLocation[]>([]);
   const [spelling, setSpelling] = useState<SpellingPolicy>("sharps");
@@ -423,9 +425,10 @@ export default function FretboardWorkbench({
   );
   const matches =
     scale ? scaleLocations(board, tonic, collection.value) : tonicLocations;
+  const blankMarkers = scale && markerLabels === "blank";
   const roleText = markerLabels === "intervals" ? scaleIntervalText : scaleDegreeText;
   const roleLabels = new Map(
-    scale && markerLabels !== "notes"
+    scale && (markerLabels === "degrees" || markerLabels === "intervals")
       ? matches.map(location => [addressKey(location), roleText(tonicClass, collection.value, location.pitch)])
       : [],
   );
@@ -569,12 +572,15 @@ export default function FretboardWorkbench({
                   value={markerLabels}
                   onChange={event => {
                     const value = event.currentTarget.value;
-                    if (value === "notes" || value === "degrees" || value === "intervals") setMarkerLabels(value);
+                    if (value === "notes" || value === "degrees" || value === "intervals" || value === "blank") {
+                      setMarkerLabels(value);
+                    }
                   }}
                 >
                   <option value="notes">Notes</option>
                   <option value="degrees">Degrees</option>
                   <option value="intervals">Intervals</option>
+                  <option value="blank">Blank</option>
                 </select>
               </label>
               <span className="sr-only">{formatNoteSpelling(tonic)} {collection.title ?? collection.label}</span>
@@ -644,6 +650,7 @@ export default function FretboardWorkbench({
           }
         >
           <Fretboard
+            blankMarkers={blankMarkers}
             scale={scale}
             tonics={scale ? tonicAddresses : noTonicAddresses}
             explorer={explorer}
@@ -663,6 +670,7 @@ export default function FretboardWorkbench({
         className="mt-auto h-[72dvh] min-h-0 w-[94%] overflow-y-auto md:hidden"
       >
         <Fretboard
+          blankMarkers={blankMarkers}
           portrait
           scale={scale}
           tonics={scale ? tonicAddresses : noTonicAddresses}
