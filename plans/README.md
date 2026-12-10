@@ -10,12 +10,14 @@ No implementation effort is currently under way.
 
 ## Planned efforts
 
-- [Interactive fretboard](interactive-fretboard.md) — milestones 1–2 of the [standalone UI roadmap](../docs/ui/README.md). Both are **NOT STARTED**. Implementation requires a separate request.
+- [Full-neck scale explorer](scale-explorer.md) — UI v1 Milestone 4. Five tasks with individual developer reviews, starting with opening a major scale from Notes. Implementation awaits a separate request.
 
 ## Completed history
 
 All entries below record completed bounded efforts. Dates, old paths, exclusions, test counts and environment retries describe the recorded increment. Follow later decisions and current contracts for today's behavior; deferred possibilities do not authorize new work.
 
+- [Interactive fretboard](interactive-fretboard.md) — UI v1 Milestones 1–2, board rendering and free selection.
+- [Notes explorer](notes-explorer.md) — UI v1 Milestone 3, pitch overlays, spelling and octave controls.
 - [Consolidate documentation ownership and navigation](documentation-ownership-cleanup.md)
 - [Construct seven added-tone chord qualities](added-tone-chord-construction.md)
 - [Add five selected altered extended chord formulas](altered-extended-chord-construction.md)
