@@ -3,6 +3,172 @@ import { board } from "../app/workbench-board.js";
 import { findPitchClassLocations } from "../domain/fretboard/fretboard.js";
 import { scalePitchClasses } from "../domain/music-theory/scales-and-modes/scales.js";
 
+test("the scale controls offer every tonic and collection and share the tonic with Notes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const notes = page.getByRole("tab", { name: "Notes", exact: true });
+  const scales = page.getByRole("tab", { name: "Scales", exact: true });
+  const overlay = page.getByLabel("Note overlay");
+  const tonic = page.getByRole("combobox", { name: "Tonic", exact: true });
+  const collection = page.getByRole("combobox", { name: "Collection", exact: true });
+  const neck = page.getByRole("group", { name: "Fretboard neck" });
+  const openB = neck.getByRole("button", { name: "String 2, fret 0, B3" });
+
+  await page.getByLabel("Note spelling").selectOption("flats");
+  await overlay.selectOption({ label: "E♭" });
+  await scales.click();
+  await expect(tonic).toHaveValue("E♭");
+  await expect(tonic.locator("option")).toHaveText([
+    "A♭", "A", "A♯", "B♭", "B", "B♯", "C♭", "C", "C♯", "D♭", "D", "D♯",
+    "E♭", "E", "E♯", "F♭", "F", "F♯", "G♭", "G", "G♯",
+  ]);
+  await expect(collection.locator("option")).toHaveText([
+    "Major (Ionian)", "Dorian", "Phrygian", "Lydian", "Mixolydian",
+    "Natural minor (Aeolian)", "Locrian", "Major pentatonic", "Minor pentatonic",
+  ]);
+  await scales.focus();
+  await page.keyboard.press("Tab");
+  await expect(tonic).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(tonic).toHaveValue("D");
+  await page.keyboard.press("Tab");
+  await expect(collection).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(collection).toHaveValue("dorian");
+  await openB.click();
+  await expect(neck.locator('[data-open-string-id="2"]')).toHaveAttribute("data-active", "true");
+  // In D Aeolian, the picked B remains active while B-flat enters the overlay.
+  await collection.selectOption("natural-minor");
+  await expect(openB).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("tbody td").last()).toHaveText("B3");
+  await expect(neck.locator('[data-note-string-id="1"][data-note-fret="6"]')).toHaveText("B♭");
+  await notes.click();
+  await expect(overlay.locator("option:checked")).toHaveText("D");
+  await overlay.selectOption({ label: "A" });
+  await scales.click();
+  await expect(tonic).toHaveValue("A");
+  await expect(collection).toHaveValue("natural-minor");
+  await expect(openB).toHaveAttribute("aria-pressed", "true");
+  await tonic.selectOption("D");
+  await expect(tonic).toHaveValue("D");
+  await expect(collection).toHaveValue("natural-minor");
+  await expect(openB).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Clear selection" }).click();
+  const expectedFrets = [
+    [0, 1, 3, 5, 6, 8, 10, 12, 13, 15, 17],
+    [1, 3, 5, 6, 8, 10, 11, 13, 15, 17],
+    [0, 2, 3, 5, 7, 9, 10, 12, 14, 15, 17],
+    [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17],
+    [0, 1, 3, 5, 7, 8, 10, 12, 13, 15, 17],
+    [0, 1, 3, 5, 6, 8, 10, 12, 13, 15, 17],
+  ];
+  const addresses = () => neck.locator('[data-note-label], [data-open-string-id][data-active="true"]')
+    .evaluateAll(elements => elements.map(element => element.hasAttribute("data-open-string-id")
+      ? element.getAttribute("data-open-string-id") + "-0"
+      : element.getAttribute("data-note-string-id") + "-" + element.getAttribute("data-note-fret")).sort());
+  await expect.poll(addresses).toEqual(expectedFrets.flatMap((frets, index) => frets.map(fret => `${index + 1}-${fret}`)).sort());
+  await page.screenshot({ path: ".local/neck-review/scales-task2-1280.png" });
+
+  for (const mode of ["major", "dorian", "phrygian", "lydian", "mixolydian", "natural-minor", "locrian", "major-pentatonic", "minor-pentatonic"] as const) {
+    await collection.selectOption(mode);
+    const expected = scalePitchClasses(2, mode).flatMap(pitch => findPitchClassLocations(board, pitch))
+      .map(({ stringId, fret }) => `${stringId}-${fret}`).sort();
+    await expect.poll(addresses).toEqual(expected);
+  }
+  await notes.click();
+  await expect(overlay.locator("option:checked")).toHaveText("D");
+});
+
+test("enharmonic tonic spelling is shared and non-single overlays keep the scale", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  const notes = page.getByRole("tab", { name: "Notes", exact: true });
+  const scales = page.getByRole("tab", { name: "Scales", exact: true });
+  const overlay = page.getByLabel("Note overlay");
+  const tonic = page.getByRole("combobox", { name: "Tonic", exact: true });
+  const collection = page.getByRole("combobox", { name: "Collection", exact: true });
+  const board = page.getByRole("group", { name: "Fretboard neck" });
+  const openB = board.locator('[data-fretboard-cell="2-0"]');
+  const openLabel = board.locator('[data-open-string-id="2"] + text');
+
+  await scales.click();
+  await tonic.selectOption("C♭");
+  await collection.selectOption("dorian");
+  await openB.click();
+  await notes.click();
+  await expect(overlay.locator("option:checked")).toHaveText("C♭");
+  await expect(openLabel).toHaveText("C♭");
+  await expect(openB).toHaveAccessibleName("String 2, fret 0, C♭4");
+  await expect(page.locator("tbody td").last()).toHaveText("C♭4");
+  await page.getByLabel("Label octave number").check();
+  await expect(openLabel).toHaveText("C♭4");
+
+  for (const mode of ["No overlay", "Show All Notes"]) {
+    await overlay.selectOption({ label: mode });
+    await scales.click();
+    await expect(tonic).toHaveValue("C♭");
+    await expect(collection).toHaveValue("dorian");
+    await expect(openB).toHaveAttribute("aria-pressed", "true");
+    await notes.click();
+    await expect(overlay.locator("option:checked")).toHaveText(mode);
+  }
+});
+
+test("explicit scale changes update spelling and preserve the phone board and picks", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await page.getByLabel("Note spelling").selectOption("flats");
+  await page.getByRole("tab", { name: "Scales", exact: true }).click();
+  const tonic = page.getByRole("combobox", { name: "Tonic", exact: true });
+  const collection = page.getByRole("combobox", { name: "Collection", exact: true });
+  const neck = page.getByRole("group", { name: "Fretboard neck" });
+  const cell = (address: string) => neck.locator(`[data-fretboard-cell="${address}"]`);
+  const picked = cell("2-2");
+  await tonic.selectOption("G");
+  await picked.click();
+  await expect(picked).toHaveAccessibleName("String 2, fret 2, C♯4");
+  await collection.selectOption("dorian");
+  await expect(picked).toHaveAccessibleName("String 2, fret 2, D♭4");
+  await expect(picked).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("tbody td").last()).toHaveText("D♭4");
+
+  await collection.selectOption("major");
+  await tonic.selectOption("C");
+  await expect(picked).toHaveAccessibleName("String 2, fret 2, D♭4");
+  await cell("1-2").click();
+  await expect(cell("1-2")).toHaveAccessibleName("String 1, fret 2, G♭4");
+  await tonic.selectOption("G");
+  await expect(cell("1-2")).toHaveAccessibleName("String 1, fret 2, F♯4");
+  await tonic.selectOption("C");
+  await expect(cell("1-2")).toHaveAccessibleName("String 1, fret 2, G♭4");
+  await expect(cell("1-2")).toHaveAttribute("aria-pressed", "true");
+
+  const clear = page.getByRole("button", { name: "Clear selection" });
+  await clear.click();
+  await page.getByLabel("Label octave number").check();
+  await tonic.selectOption("C♭");
+  const open = neck.locator('[data-open-string-id="2"] + text');
+  await expect(open).toHaveText("C♭4");
+  await cell("2-0").click();
+  await expect(cell("2-0")).toHaveAccessibleName("String 2, fret 0, C♭4");
+  await expect(cell("2-0")).toHaveAttribute("aria-pressed", "true");
+  await expect(open).toHaveCount(1);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("tbody td").last()).toHaveText("C♭4");
+  await page.screenshot({ path: ".local/neck-review/scales-task2-c-flat-844.png" });
+
+  await clear.click();
+  await tonic.selectOption("G♯");
+  await expect(neck.locator('[data-open-string-id="3"] + text')).toHaveText("F𝄪3");
+  await page.screenshot({ path: ".local/neck-review/scales-task2-g-sharp-844.png" });
+  const last = cell("1-17");
+  await last.focus();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: ".local/neck-review/scales-task2-last-fret-844.png" });
+});
+
 test("open strings show tuning or the scale note in a single marker", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/");

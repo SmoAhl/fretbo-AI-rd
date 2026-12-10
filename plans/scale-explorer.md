@@ -15,8 +15,9 @@ The milestone adds Scales to the public workbench at `/`. This planning pass del
 
 - [x] 2026-12-10T07:58Z — Converted the agreed brief into five tasks, with dependencies, acceptance checks and the Task 1 handoff.
 - [x] 2026-12-10T08:36Z — Task 1 implementation and automated verification complete. Rendered desktop and phone examples inspected.
-- [ ] Review 1 — Ready for developer review and approval.
-- [ ] Task 2 — Choose the tonic and collection. Complete Review 2.
+- [x] 2026-12-10T09:35Z — Recorded the developer’s approval of Review 1.
+- [x] 2026-12-10T09:36Z — Implemented the tonic and collection pickers and verified Task 2.
+- [ ] Review 2 — Ready for developer review and approval.
 - [ ] Task 3 — Read scale degrees. Complete Review 3.
 - [ ] Task 4 — Read intervals. Complete Review 4.
 - [ ] Task 5 — Explore with blank markers. Complete Review 5 and obtain developer sign-off for UI v1 Milestone 4.
@@ -37,7 +38,7 @@ The D natural minor fixture specifies exact addresses through fret 12. The publi
 
 The following product choices came from the developer during Milestone 4 planning on 2026-12-09.
 
-- **View state.** Two visible tabs, Notes and Scales, share manual selection and one octave preference. For Task 1, use the displayed single Notes pitch whenever Scales opens. With No overlay or Show All Notes, retain the previous tonic or use C for the first visit. In Task 2, preserve a tonic or collection explicitly chosen in Scales across tab switches.
+- **View state.** Two visible tabs, Notes and Scales, share manual selection and one octave preference. Task 2 shares one spelled tonic across Notes and Scales. A single Notes selection sets it, and choosing a Scales tonic activates the matching single Notes pitch. No overlay and Show All Notes leave the tonic and collection intact. C is the initial tonic.
 - **Musical scope.** Offer all 21 natural, flat and sharp tonic spellings and nine collections. Preserve the engine’s spelling for every generated member, including multiple accidentals. Make the major/Ionian and natural minor/Aeolian aliases clear.
 - **Selection and spelling.** Keep hand-picked addresses when the tonic, collection, tab or display changes. Members follow their scale spelling. Music Theory spells hand-picked nonmembers using sharps for a scale with sharp accidentals, flats for a scale with flat accidentals, and the Notes preference when the scale contains no accidentals. Clear selection removes the picks and leaves the active overlay.
 - **Marker text.** Offer notes, formula degrees, interval quality and number, and blank markers. Use the same fretboard bounds in both tabs and omit separate tuning tags in Scales. One checkbox controls the written octave on note and tuning labels in both tabs. Accessible cell names and inspector rows always name the registered note.
@@ -46,6 +47,14 @@ The following product choices came from the developer during Milestone 4 plannin
 
 ## Outcomes & Retrospective
 
+
+Review 2 correction, 2026-12-10. The developer requested a shared tonic in both directions. The active single Notes pitch and Scales tonic now use one spelled note. Selecting a Scales tonic activates its matching Notes overlay, including C♭ with its exact spelling. No overlay and Show All Notes affect the Notes display only. The scale collection and manual addresses persist. Build, typecheck and diff checks passed. The separate-server Playwright run passed all 39 cases across Scale Explorer, Notes Explorer, keyboard, home, free selection and dense interaction. Review 2 remains pending.
+
+Task 2 is ready for Review 2. Scales offers 21 tonic spellings and nine collections. An explicit Scales choice persists across tab switches, and the same board and manual addresses are reused. Independent fixtures verify spelling and matching positions across all 189 combinations. Browser checks cover the 65 D natural minor addresses, keyboard operation, query retention, nonmember respelling, C♭4 at open B, and F𝄪3 at open G.
+
+Verification, 2026-12-10. `npm test -- tests/scale-explorer-data.test.ts tests/fretboard-music-theory.test.ts tests/scales.test.ts tests/pentatonic-scales.test.ts` passed 687 tests. `npm run build`, `npm run typecheck`, and `git diff --check` passed. The managed `npm run test:e2e -- e2e/scale-explorer.spec.ts` passed all 17 test bodies and stalled during teardown. The separate-server run `npm run test:e2e -- --config .local/task1.playwright.config.ts e2e/scale-explorer.spec.ts e2e/notes-explorer.spec.ts e2e/fretboard-keyboard.spec.ts e2e/home.spec.ts` exited successfully with 34 passes.
+
+Review captures under `.local/neck-review/` are `scales-task2-1280.png`, `scales-task2-c-flat-844.png`, `scales-task2-g-sharp-844.png`, and `scales-task2-last-fret-844.png`. No unmet Task 2 acceptance criterion was found during implementation verification. Developer visual review remains pending.
 
 Review 1 open-string correction, 2026-12-10. Inactive open positions in Scales now show their tuning in the existing dark marker. Highlighted or selected open positions show their domain-supplied note spelling in that same marker. The octave setting applies to both. The B major and G♯ major browser check verifies all six labels, highlight and selection state, and the G-string spelling F𝄪3. The production build passed. Scale Explorer, Notes Explorer and home specs passed all 29 cases using the separate-server Playwright configuration. Capture: `.local/neck-review/scales-open-strings-844.png`.
 
@@ -95,11 +104,11 @@ Test both accidental directions on fresh visits to `/` with board octaves off. W
 ### Task 2 — Choose any tonic and collection
 
 
-Extend the scale query from Task 1 with labeled keyboard-operable tonic and collection pickers. Offer each letter A–G as a natural, sharp and flat, including B♯, C♭, E♯ and F♭. Offer Major (Ionian), Dorian, Phrygian, Lydian, Mixolydian, Natural minor (Aeolian), Locrian, Major pentatonic and Minor pentatonic. Keep enharmonic tonic choices distinct. Retain the selected query across visits, recompute membership after a query change and preserve every manual address. Use the selected collection’s original spellings in the overlay, inspector and accessible names.
+Extend the scale query from Task 1 with labeled keyboard-operable tonic and collection pickers. Offer each letter A–G as a natural, sharp and flat, including B♯, C♭, E♯ and F♭. Offer Major (Ionian), Dorian, Phrygian, Lydian, Mixolydian, Natural minor (Aeolian), Locrian, Major pentatonic and Minor pentatonic. Keep enharmonic tonic choices distinct. Keep the tonic in sync with the single Notes pitch in both directions. Retain the selected collection across visits, recompute membership after a query change and preserve every manual address. Use the selected collection’s original spellings in the overlay, inspector and accessible names.
 
 **Automated acceptance.** In Vitest cover all 21 × 9 choices, five or seven distinct members as applicable, and every matching address. In Playwright check the picker options, exercise all nine collections on the visible board, and compare the exact D natural minor set through fret 12 with the 47-address fixture. Through frets 13–17, expect 13, 15, 17 on strings 1, 2, 5 and 6, and 14, 15, 17 on strings 3 and 4. Check for 65 unique members before adding picks. Verify G♯ major’s F𝄪 and, with octaves on, open B in C♭ major shows tonic C♭4 in its single open marker. Selecting that open location produces one pressed target and one C♭4 inspector row.
 
-**Review 2.** Enter Scales from E♭ in Notes, choose D Dorian and select open B. Change to Natural minor (Aeolian). B♭ enters the overlay and B3 stays selected outside it. Switch to Notes, change the query to A, and verify both A and D natural minor are restored on their own tabs. Set Notes to Flats. In C major, select high E fret 2 and inspect G♭4. Change to G major and back to C major to see the same pressed cell read F♯4 then G♭4. Automate these transitions and show the C♭4 open marker and F𝄪 at phone size. Depends on Review 1.
+**Review 2.** Enter Scales from E♭ in Notes, choose D Dorian and select open B. Change to Natural minor (Aeolian). B♭ enters the overlay and B3 stays selected outside it. Switch to Notes and verify D. Choose A and return to Scales to verify A natural minor. Choose D in Scales and verify Notes shows D again. Set Notes to Flats. In C major, select high E fret 2 and inspect G♭4. Change to G major and back to C major to see the same pressed cell read F♯4 then G♭4. Automate these transitions and show the C♭4 open marker and F𝄪 at phone size. Depends on Review 1.
 
 ### Task 3 — Read degrees relative to the tonic
 
@@ -182,7 +191,7 @@ For each review, record the command, outcome, viewport, query, selected addresse
 
 - **Music Theory.** Compose `scalePitchClasses`, `scaleNoteSpellings` and `collectionDegreeOfPitchClass` on the same spelled tonic and collection. Carry pitch class, spelling, ordinal and formula together. Use `formatNoteSpelling` and `formatRegisteredNote` for display. For member registration, reuse the exact-spelling arithmetic in the scale-run path, extracting a tested Music Theory helper if needed. Verify the supplied spelling matches the pitch class and the resulting note converts back to the sounding pitch, including C♭4/B3 and B♯3/C4. Reuse policy-based note formatting for nonmembers after Music Theory selects the policy for the active scale. Determine accidental direction from the engine-generated collection, including multiple accidentals, and accept the Notes preference as the fallback when the collection has none. This is a new domain capability planned for Task 1. Its contract must take the spelled tonic and collection into account, including modes and pentatonic collections. Document any new public engine operation in its owning contract.
 - **Fretboard.** Pass the same board to `findPitchClassLocations`, the label adapter and the renderer. Preserve the returned string ID, fret and pitch for each member occurrence. Use `registeredPitchAtLocation` for a hand-picked nonmember and pass its pitch to Music Theory with the active scale context and fallback preference. Scale exploration uses pitch locations and needs no Playability dependency.
-- **Presentation.** Keep query state and shared settings in the workbench. Task 1 follows a single Notes pitch on entry to Scales. Task 2 preserves a query explicitly chosen in Scales. Pass the derived member and selected state to the existing SVG and inspector. Use the existing fret and string geometry for the full hit area and focus scrolling. Scales uses a single open marker per address and the same SVG geometry as Notes.
+- **Presentation.** Keep the shared spelled tonic, the Notes overlay mode and the scale collection in the workbench. Tab switches only change the visible view. Pass the derived member and selected state to the existing SVG and inspector. Use the existing fret and string geometry for the full hit area and focus scrolling. Scales uses a single open marker per address and the same SVG geometry as Notes.
 
 Revision note — 2026-12-10. Converted the agreed brief into independently reviewable tasks. Added explicit dependencies, register and interval formatting checks, Notes regression coverage and a Task 1 handoff.
 

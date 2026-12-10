@@ -1,10 +1,54 @@
 import { expect, test } from "vitest";
 import { board } from "../app/workbench-board.js";
-import { majorScaleLocations, scaleLabelAtLocation } from "../app/scale-explorer-data.js";
+import { scaleLocations, scaleLabelAtLocation } from "../app/scale-explorer-data.js";
 import { parseNoteSpelling, formatRegisteredNote, formatNoteSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-text.js";
 import { noteInScale } from "../domain/music-theory/scales-and-modes/scale-spelling.js";
-import { scaleNoteSpellings } from "../domain/music-theory/scales-and-modes/scales.js";
+import { scaleNoteSpellings, type ScaleType } from "../domain/music-theory/scales-and-modes/scales.js";
 import { noteFromRegisteredPitchWithSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/spelling-selection.js";
+
+// Independent musical expectations: semitones above the tonic, paired with letter offsets.
+const scaleCases = [
+  ["major", [0, 2, 4, 5, 7, 9, 11], [0, 1, 2, 3, 4, 5, 6]],
+  ["dorian", [0, 2, 3, 5, 7, 9, 10], [0, 1, 2, 3, 4, 5, 6]],
+  ["phrygian", [0, 1, 3, 5, 7, 8, 10], [0, 1, 2, 3, 4, 5, 6]],
+  ["lydian", [0, 2, 4, 6, 7, 9, 11], [0, 1, 2, 3, 4, 5, 6]],
+  ["mixolydian", [0, 2, 4, 5, 7, 9, 10], [0, 1, 2, 3, 4, 5, 6]],
+  ["natural-minor", [0, 2, 3, 5, 7, 8, 10], [0, 1, 2, 3, 4, 5, 6]],
+  ["locrian", [0, 1, 3, 5, 6, 8, 10], [0, 1, 2, 3, 4, 5, 6]],
+  ["major-pentatonic", [0, 2, 4, 7, 9], [0, 1, 2, 4, 5]],
+  ["minor-pentatonic", [0, 3, 5, 7, 10], [0, 2, 3, 4, 6]],
+] as const satisfies readonly (readonly [ScaleType, readonly number[], readonly number[]])[];
+const letters = ["C", "D", "E", "F", "G", "A", "B"] as const;
+const naturals = [0, 2, 4, 5, 7, 9, 11];
+const tonics = letters.flatMap((letter, index) => ([-1, 0, 1] as const)
+  .map(accidental => ({ letter, accidental, index })));
+const combinations = tonics.flatMap(tonic => scaleCases.map(([mode, steps, offsets]) => ({
+  name: formatNoteSpelling(tonic), tonic, mode, steps, offsets,
+})));
+
+test.each(combinations)("$name $mode preserves ordered spelling and the complete board mapping", ({ tonic, mode, steps, offsets }) => {
+  const start = naturals[tonic.index]! + tonic.accidental;
+  const expectedNotes = offsets.map((offset, index) => {
+    const position = tonic.index + offset;
+    const letterIndex = position % letters.length;
+    const naturalPitch = naturals[letterIndex]! + 12 * Math.floor(position / letters.length);
+    return { letter: letters[letterIndex], accidental: start + steps[index]! - naturalPitch };
+  });
+  expect(scaleNoteSpellings(tonic, mode)).toEqual(expectedNotes);
+
+  const expectedLocations = board.strings.flatMap(({ id, openPitch }) =>
+    Array.from({ length: board.fretCount + 1 }, (_, fret) => ({ stringId: id, fret, pitch: openPitch + fret }))
+      .filter(({ pitch }) => steps.some(step => (pitch - start - step) % 12 === 0)),
+  );
+  const byAddress = (a: { stringId: number; fret: number }, b: { stringId: number; fret: number }) =>
+    a.stringId - b.stringId || a.fret - b.fret;
+  const actualLocations = scaleLocations(board, tonic, mode);
+  expect(actualLocations.sort(byAddress)).toEqual(expectedLocations.sort(byAddress));
+  for (const { pitch } of expectedLocations) {
+    const index = steps.findIndex(step => (pitch - start - step) % 12 === 0);
+    expect(noteInScale(pitch, tonic, mode, "sharps")).toMatchObject(expectedNotes[index]!);
+  }
+});
 
 test.each([
   ["F", ["F", "G", "A", "B♭", "C", "D", "E"]],
@@ -33,8 +77,8 @@ test("registered boundaries, validation and shared-board addresses", () => {
   expect(() => noteFromRegisteredPitchWithSpelling(48, parseNoteSpelling("D"))).toThrow();
   expect(() => noteInScale(NaN, parseNoteSpelling("C"), "major", "sharps")).toThrow();
   const tonic = parseNoteSpelling("F");
-  const locations = majorScaleLocations(board, tonic);
+  const locations = scaleLocations(board, tonic, "major");
   expect(new Set(locations.map(l => l.stringId + "-" + l.fret)).size).toBe(locations.length);
   expect(locations.filter(l => l.stringId === 1).map(l => l.fret).sort((a,b) => a-b)).toEqual([0,1,3,5,6,8,10,12,13,15,17]);
-  expect(scaleLabelAtLocation(board, { stringId: 1, fret: 6 }, tonic, "sharps").text).toBe("B♭4");
+  expect(scaleLabelAtLocation(board, { stringId: 1, fret: 6 }, tonic, "major", "sharps").text).toBe("B♭4");
 });

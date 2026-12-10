@@ -1,16 +1,19 @@
 "use client";
 
-import { majorScaleLocations, scaleLabelAtLocation } from "./scale-explorer-data";
+import { scaleLocations, scaleLabelAtLocation } from "./scale-explorer-data";
+import type { ScaleType } from "../domain/music-theory/scales-and-modes/scales.js";
 import { type NoteSpelling, pitchClassFromSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-spelling.js";
 import { useState, type KeyboardEvent } from "react";
 import {
   findPitchClassLocations,
+  registeredPitchAtLocation,
   type FretboardLocation,
 } from "../domain/fretboard/fretboard.js";
-import { formatNoteSpelling } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-text.js";
+import { formatNoteSpelling, formatRegisteredNote } from "../domain/music-theory/pitch-pitch-classes-and-spelling/note-text.js";
 import type { PitchClass } from "../domain/music-theory/pitch-pitch-classes-and-spelling/pitch-class.js";
 import {
   spellingFromPitchClass,
+  noteFromRegisteredPitchWithSpelling,
   type SpellingPolicy,
 } from "../domain/music-theory/pitch-pitch-classes-and-spelling/spelling-selection.js";
 import {
@@ -30,6 +33,24 @@ import { board } from "./workbench-board";
 const pitchClasses: readonly PitchClass[] = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
 ];
+
+const scaleTonics = (["A", "B", "C", "D", "E", "F", "G"] as const).flatMap(letter =>
+  ([-1, 0, 1] as const).map(accidental => {
+    const spelling = { letter, accidental };
+    return { spelling, label: formatNoteSpelling(spelling) };
+  }),
+);
+const scaleCollections = [
+  { value: "major", label: "Major (Ionian)", title: "major (Ionian)" },
+  { value: "dorian", label: "Dorian" },
+  { value: "phrygian", label: "Phrygian" },
+  { value: "lydian", label: "Lydian" },
+  { value: "mixolydian", label: "Mixolydian" },
+  { value: "natural-minor", label: "Natural minor (Aeolian)" },
+  { value: "locrian", label: "Locrian" },
+  { value: "major-pentatonic", label: "Major pentatonic" },
+  { value: "minor-pentatonic", label: "Minor pentatonic" },
+] satisfies { value: ScaleType; label: string; title?: string }[];
 
 const fretStart = 52;
 const fretSpan = 1180 - fretStart;
@@ -65,6 +86,7 @@ const cells = createCellGeometry(
 );
 const addressKey = ({ stringId, fret }: FretboardLocation) =>
   `${stringId}-${fret}`;
+const noTonicAddresses: ReadonlySet<string> = new Set();
 const registeredLabels = {
   sharps: denseNoteLabels(board),
   flats: denseNoteLabels(board, true, "flats"),
@@ -258,7 +280,7 @@ function Fretboard({
                 fontSize="18"
                 fill={active ? "#30231F" : "white"}
               >
-                {(scale ? openNote?.text : undefined) ?? tuningText}
+                {openNote?.text ?? tuningText}
               </text>
               <line
                 data-string-id={id}
@@ -352,8 +374,9 @@ export default function FretboardWorkbench({
   review: string | string[] | undefined;
 }) {
   const [view, setView] = useState<"notes" | "scales">("notes");
-  const [tonic, setTonic] = useState<NoteSpelling | null>(null);
-  const [overlay, setOverlay] = useState<PitchClass | "all" | null>(null);
+  const [tonic, setTonic] = useState<NoteSpelling>({ letter: "C", accidental: 0 });
+  const [collection, setCollection] = useState(scaleCollections[0]!);
+  const [overlay, setOverlay] = useState<"single" | "all" | null>(null);
   const [selected, setSelected] = useState<FretboardLocation[]>([]);
   const [spelling, setSpelling] = useState<SpellingPolicy>("sharps");
   const [includeOctave, setIncludeOctave] = useState(false);
@@ -372,27 +395,33 @@ export default function FretboardWorkbench({
   const sparse = review === "sparse";
   const explorer = !dense && !sparse;
   const displaySpelling = explorer ? spelling : "sharps";
-  const scale = explorer && view === "scales" && tonic !== null;
-  const labelAt = (location: FretboardLocation, octaves = true) => scale
-    ? scaleLabelAtLocation(board, location, tonic, spelling, octaves)
-    : noteLabelAtLocation(board, { ...location, spelling: displaySpelling }, octaves);
-  const cellLabels = scale ? labelsByAddress(denseNoteLabels(board).map(location => labelAt(location))) : accessibleLabels[displaySpelling];
-  const tonics = new Set(scale ? findPitchClassLocations(board, pitchClassFromSpelling(tonic)).map(addressKey) : []);
-  function switchView(next: "notes" | "scales") {
-    if (next === "scales") {
-      if (typeof overlay === "number") {
-        setTonic(spellingFromPitchClass(overlay, spelling));
-      } else if (tonic === null) {
-        setTonic(spellingFromPitchClass(0, spelling));
-      }
+  const scale = explorer && view === "scales";
+  const singlePitch = explorer && overlay === "single";
+  const tonicClass = pitchClassFromSpelling(tonic);
+  const tonicLocations = scale || singlePitch ? findPitchClassLocations(board, tonicClass) : [];
+  const tonicAddresses = new Set(tonicLocations.map(addressKey));
+  function labelAt(location: FretboardLocation, octaves = true) {
+    if (scale) {
+      return scaleLabelAtLocation(board, location, tonic, collection.value, spelling, octaves);
     }
-    setView(next);
+    if (singlePitch && tonicAddresses.has(addressKey(location))) {
+      const note = noteFromRegisteredPitchWithSpelling(registeredPitchAtLocation(board, location), tonic);
+      return {
+        stringId: location.stringId,
+        fret: location.fret,
+        text: octaves ? formatRegisteredNote(note) : formatNoteSpelling(note),
+      };
+    }
+    return noteLabelAtLocation(board, { ...location, spelling: displaySpelling }, octaves);
   }
+  const cellLabels = scale || singlePitch
+    ? labelsByAddress(registeredLabels[displaySpelling].map(location => labelAt(location)))
+    : accessibleLabels[displaySpelling];
   const selectionLabels = selected.map((location) =>
     labelAt(location),
   );
   const matches =
-    scale ? majorScaleLocations(board, tonic) : typeof overlay === "number" ? findPitchClassLocations(board, overlay) : [];
+    scale ? scaleLocations(board, tonic, collection.value) : tonicLocations;
   const markedLocations = new Map(
     [...matches, ...selected].map((location) => [
       addressKey(location),
@@ -482,37 +511,71 @@ export default function FretboardWorkbench({
           <div role="tablist" aria-label="Explorer view" className="flex gap-2">
             {(["notes", "scales"] as const).map(tab => <button key={tab} id={`tab-${tab}`} role="tab" aria-selected={view === tab} aria-controls="explorer-panel" tabIndex={view === tab ? 0 : -1}
               className="rounded border px-2 py-1 aria-selected:bg-stone-700 aria-selected:text-white"
-              onClick={() => switchView(tab)}
+              onClick={() => setView(tab)}
               onKeyDown={event => {
                 if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
                   event.preventDefault();
                   const next = event.key === "Home" ? "notes" : event.key === "End" ? "scales" : view === "notes" ? "scales" : "notes";
-                  switchView(next);
+                  setView(next);
                   document.getElementById(`tab-${next}`)?.focus();
                 }
               }}>{tab === "notes" ? "Notes" : "Scales"}</button>)}
           </div>
-          {scale && <span>{formatNoteSpelling(tonic)} major (Ionian)</span>}
+          {scale && (
+            <>
+              <label className="flex items-center gap-1">
+                Tonic
+                <select
+                  className="rounded border border-current px-1 py-1 sm:px-2"
+                  value={formatNoteSpelling(tonic)}
+                  onChange={event => {
+                    const option = scaleTonics.find(({ label }) => label === event.currentTarget.value);
+                    if (option) {
+                      setTonic(option.spelling);
+                      setOverlay("single");
+                    }
+                  }}
+                >
+                  {scaleTonics.map(({ label }) => <option key={label}>{label}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-1">
+                Collection
+                <select
+                  className="rounded border border-current px-1 py-1 sm:px-2"
+                  value={collection.value}
+                  onChange={event => {
+                    const option = scaleCollections.find(({ value }) => value === event.currentTarget.value);
+                    if (option) setCollection(option);
+                  }}
+                >
+                  {scaleCollections.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <span className="sr-only">{formatNoteSpelling(tonic)} {collection.title ?? collection.label}</span>
+            </>
+          )}
           <label hidden={view !== "notes"} className={view === "notes" ? "flex items-center gap-1 sm:gap-2" : "hidden"}>
             Note overlay
             <select
               className="rounded border border-current px-1 py-1 sm:px-2"
-              value={overlay ?? ""}
+              value={overlay === "single" ? tonicClass : overlay ?? ""}
               onChange={(event) => {
                 const value = event.currentTarget.value;
-                setOverlay(
-                  value === "all"
-                    ? value
-                    : (pitchClasses.find((option) => String(option) === value) ??
-                        null),
-                );
+                const pitch = pitchClasses.find(option => String(option) === value);
+                if (pitch === undefined) {
+                  setOverlay(value === "all" ? "all" : null);
+                } else {
+                  if (pitch !== tonicClass) setTonic(spellingFromPitchClass(pitch, spelling));
+                  setOverlay("single");
+                }
               }}
             >
               <option value="">No overlay</option>
               <option value="all">Show All Notes</option>
               {pitchClasses.map((pitchClass) => (
                 <option key={pitchClass} value={pitchClass}>
-                  {formatNoteSpelling(spellingFromPitchClass(pitchClass, spelling))}
+                  {formatNoteSpelling(pitchClass === tonicClass ? tonic : spellingFromPitchClass(pitchClass, spelling))}
                 </option>
               ))}
             </select>
@@ -522,9 +585,11 @@ export default function FretboardWorkbench({
             <select
               className="rounded border border-current px-1 py-1 sm:px-2"
               value={spelling}
-              onChange={(event) =>
-                setSpelling(event.currentTarget.value === "flats" ? "flats" : "sharps")
-              }
+              onChange={(event) => {
+                const next = event.currentTarget.value === "flats" ? "flats" : "sharps";
+                setSpelling(next);
+                if (singlePitch) setTonic(spellingFromPitchClass(tonicClass, next));
+              }}
             >
               <option value="sharps">Sharps</option>
               <option value="flats">Flats</option>
@@ -555,7 +620,7 @@ export default function FretboardWorkbench({
         >
           <Fretboard
             scale={scale}
-            tonics={tonics}
+            tonics={scale ? tonicAddresses : noTonicAddresses}
             explorer={explorer}
             dense={dense}
             notes={notes}
@@ -575,7 +640,7 @@ export default function FretboardWorkbench({
         <Fretboard
           portrait
           scale={scale}
-          tonics={tonics}
+          tonics={scale ? tonicAddresses : noTonicAddresses}
           explorer={explorer}
           dense={dense}
           notes={notes}
