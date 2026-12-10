@@ -6,11 +6,11 @@ Plans record one effort, not the project roadmap. Follow the [ExecPlan protocol]
 
 ## Active efforts
 
-- [Full-neck scale explorer](scale-explorer.md) — UI v1 Milestone 4. Tasks 1–4 are approved. Task 5 and milestone sign-off await developer review.
+No implementation effort is currently under way.
 
 ## Planned efforts
 
-See the active Scale Explorer effort for the pending review.
+See the [standalone UI roadmap](../docs/ui/README.md) for milestones awaiting implementation.
 
 ## Completed history
 
@@ -18,6 +18,7 @@ All entries below record completed bounded efforts. Dates, old paths, exclusions
 
 - [Interactive fretboard](interactive-fretboard.md) — UI v1 Milestones 1–2, board rendering and free selection.
 - [Notes explorer](notes-explorer.md) — UI v1 Milestone 3, pitch overlays, spelling and octave controls.
+- [Full-neck scale explorer](scale-explorer.md) — UI v1 Milestone 4, shared tonic, scale collections and four marker modes.
 - [Consolidate documentation ownership and navigation](documentation-ownership-cleanup.md)
 - [Construct seven added-tone chord qualities](added-tone-chord-construction.md)
 - [Add five selected altered extended chord formulas](altered-extended-chord-construction.md)

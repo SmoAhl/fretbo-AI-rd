@@ -23,7 +23,7 @@ The milestone adds Scales to the public workbench at `/`. This planning pass del
 - [x] 2026-12-10T10:45Z — Implemented and verified interval marker labels.
 - [x] 2026-12-10T10:50Z — Recorded the developer’s approval of Review 4.
 - [x] 2026-12-10T10:50Z — Implemented and verified Blank marker mode.
-- [ ] Review 5 — Ready for developer review and Milestone 4 sign-off.
+- [x] 2026-12-10T10:59Z — The developer approved Task 5 and requested Milestone 4 closeout.
 
 ## Surprises & Discoveries
 
@@ -51,9 +51,13 @@ The following product choices came from the developer during Milestone 4 plannin
 ## Outcomes & Retrospective
 
 
+Milestone 4 is complete. All five reviews received developer approval. The delivered Scale Explorer provides 21 tonic spellings, nine collections and four marker modes on the shared fretboard. Blank hides all marker text, including open strings, while the registered names remain available for inspection. The approved implementation is recorded through commit `832eabc`.
+
+Closeout verification, 2026-12-10. `npm test -- tests/scale-explorer-data.test.ts tests/fretboard-music-theory.test.ts tests/degrees.test.ts tests/degree-text.test.ts tests/interval-text.test.ts` passed 1,638 tests, and `npm run typecheck` passed. The previously recorded final browser run passed 43 cases on the implementation now committed. No Milestone 4 work remains. Chord tones belong to Milestone 5.
+
 Review 5 correction, 2026-12-10. Blank now hides text on every fretboard marker, including inactive open-string tuning. Notes restores tuning on inactive open strings. The browser test verifies the reported C Locrian case with all six open strings inactive, both review widths, and the octave toggle. Repeating the six-spec separate-server run below passed all 43 cases in 38.7 seconds. Build, typecheck and diff checks passed. The Blank review captures were refreshed.
 
-Task 5 is ready for Review 5. Blank hides active marker text while keeping highlighted positions, tonic outlines, selection, focus and inactive open-string tuning. The inspector and accessible names retain registered notes. Touch and keyboard checks at both review sizes verify all four marker modes, tab restoration, the shared octave setting and the complete final fret after scrolling.
+The initial Task 5 implementation kept tuning labels on inactive open strings. The correction above extends Blank to all marker text. Touch and keyboard checks at both review sizes verify all four marker modes, tab restoration, the shared octave setting and the complete final fret after scrolling.
 
 Verification, 2026-12-10. `npm run build`, `npm run typecheck`, and `git diff --check` passed. `npm run test:e2e -- --config .local/task1.playwright.config.ts e2e/scale-explorer.spec.ts e2e/notes-explorer.spec.ts e2e/fretboard-keyboard.spec.ts e2e/home.spec.ts e2e/free-selection.spec.ts e2e/fretboard-dense-interaction.spec.ts` passed all 43 cases in 39.0 seconds against a separately started production server. The regression cases include both review routes. No unmet implementation criteria were found. Developer visual review and Milestone 4 sign-off remain pending.
 
