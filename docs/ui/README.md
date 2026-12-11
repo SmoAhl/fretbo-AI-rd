@@ -32,6 +32,13 @@ For every selected tonic and mode, Music Theory calculates the scale and its exa
 
 The [architecture guide](../ARCHITECTURE.md#components-and-boundaries) describes the workbench, its controls and the fretboard renderer. Each view shares one board configuration. Review fixtures choose locations or a density pattern and derive note names and pitches through the domain engines. Draw rows by physical position and identify cells by string ID and fret. Keep note exploration and display changes independent of grip search.
 
+### Chord tones integration checks
+
+Address both findings when implementing Milestone 5.
+
+- **Display rules.** [FretboardWorkbench](../../app/fretboard-workbench.tsx) currently uses `!scale` to decide whether Show All Notes supplies the board labels. Make the active view explicit when choosing matching locations, visible markers, open-string labels and accessible names. Keep shared query and selection state in the workbench. If chord display rules make those calculations difficult to test independently, extract the pure display calculation into a TypeScript module. Verify that switching from Notes with Show All Notes enabled to C major in Chord tones marks only C, E and G locations.
+- **Tab navigation and selection.** [ExplorerControls](../../app/explorer-controls.tsx) currently toggles between two tabs with either arrow key and sends End to Scales. Derive arrow, Home and End destinations from the displayed tab order. Keep tab focus in the controls and apply selection changes in a workbench handler shared by click and keyboard activation. Verify that Notes ↔ Scales preserves manual picks, entering or leaving Chord tones clears them, and changing chord root or quality clears them. Check that each tab is reachable by keyboard and that focus follows the active tab.
+
 ## Milestones and observable review
 
 | Milestone | Implementation | What to demonstrate and verify |
