@@ -28,6 +28,14 @@ When implementing or reviewing Playability Engine behavior, consult the relevant
 
 Read only the sections relevant to the behavior being changed. References contain the domain knowledge needed to derive answers, rather than every derivable answer. Preserve useful assumptions and convention distinctions; reference coverage does not establish implemented capabilities or select software representations. Scales and melodies currently require note locations only.
 
+### UI component boundaries
+
+Before implementing each new UI feature, trace a representative user action through the affected components. Identify who owns the state, handles the interaction, transforms the data and renders the result. Inspect the dependencies and the direction in which values and events travel.
+
+Extend an existing component when the feature fits its responsibility. Extract a component when you can name a distinct UI responsibility and show how the boundary makes the interaction easier to change or test. One use can justify a component. Keep local interaction state near its consumer and shared state with the component that coordinates its consumers. Use a hook for cohesive React behavior when useful, a TypeScript module for pure UI transformations, and the owning domain engine for musical and instrument rules.
+
+Treat growing size, view-specific branches and increasingly complex props as prompts to inspect the design. Consider composition when a new mode would introduce unrelated branches or options. In the implementation review, explain significant boundary decisions, including a decision to extend an existing component when the tradeoff matters. Update the architecture guide when documented ownership, dependencies or data flow change.
+
 ## Planning and ExecPlans
 
 Plan before significant changes. Use an ExecPlan for:
