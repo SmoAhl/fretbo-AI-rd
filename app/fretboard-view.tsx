@@ -1,0 +1,337 @@
+import { useState, type KeyboardEvent } from "react";
+import type { FretboardLocation } from "../domain/fretboard/fretboard.js";
+import { calculateFretWireBoundaries, FINAL_FRET_WIDTH_RATIO } from "./fret-wire-layout";
+import type { NoteLabel } from "./note-label-data";
+import {
+  createCellGeometry,
+  getStringRows,
+  positionNoteLabels,
+  type NoteLabelPosition,
+} from "./note-label-layout";
+import { board } from "./workbench-board";
+
+type FretboardViewProps = {
+  labels: readonly NoteLabel[];
+  reviewMode: "dense" | "sparse" | undefined;
+  blankMarkers: boolean;
+  tonics: ReadonlySet<string>;
+  cellLabels: ReadonlyMap<string, string>;
+  openStringLabels: ReadonlyMap<string, string>;
+  selected: readonly FretboardLocation[];
+  onSelect: ((location: FretboardLocation) => void) | undefined;
+};
+
+const fretStart = 52;
+const fretSpan = 1180 - fretStart;
+const firstFretSpaceWidth =
+  (2 * fretSpan) / (board.fretCount * (1 + FINAL_FRET_WIDTH_RATIO));
+const fretBoundaries = calculateFretWireBoundaries(
+  fretStart,
+  firstFretSpaceWidth,
+  board.fretCount,
+  FINAL_FRET_WIDTH_RATIO,
+);
+const landmarkFrets = [3, 5, 7, 9, 12, 15, 17] as const;
+const landmarkPositions = landmarkFrets.reduce<
+  { fret: number; x: number; y: number }[]
+>((positions, fret) => {
+  const left = fretBoundaries[fret - 1]!;
+  const right = fretBoundaries[fret]!;
+  const center = (left + right) / 2;
+
+  positions.push({ fret, x: center, y: fret === 12 ? 88 : 120 });
+  if (fret === 12) positions.push({ fret, x: center, y: 152 });
+  return positions;
+}, []);
+
+const strings = [...board.strings].sort((a, b) => a.position - b.position);
+const stringRows = getStringRows(strings, 40, 200);
+const openStringCenter = (-24 + 20) / 2;
+const cells = createCellGeometry(
+  stringRows,
+  fretBoundaries,
+  { left: -24, right: 20 },
+  { top: 20, bottom: 220 },
+);
+// Convert screen directions to the board's axes before applying the shared movement rules.
+const portraitArrowKeys = new Map([
+  ["ArrowUp", "ArrowLeft"],
+  ["ArrowDown", "ArrowRight"],
+  ["ArrowLeft", "ArrowDown"],
+  ["ArrowRight", "ArrowUp"],
+]);
+
+type FretboardSvgProps = Omit<FretboardViewProps, "labels" | "reviewMode"> & {
+  portrait?: boolean;
+  notes: readonly NoteLabelPosition[];
+};
+
+function FretboardSvg({
+  blankMarkers,
+  portrait = false,
+  tonics,
+  notes,
+  cellLabels,
+  openStringLabels,
+  selected,
+  onSelect,
+}: FretboardSvgProps) {
+  const [activeCell, setActiveCell] = useState<FretboardLocation>({
+    stringId: strings[0]!.id,
+    fret: 0,
+  });
+  const isSelected = (stringId: number, fret: number) =>
+    selected.some(
+      (location) => location.stringId === stringId && location.fret === fret,
+    );
+
+  function handleCellKey(
+    event: KeyboardEvent<SVGRectElement>,
+    location: FretboardLocation,
+  ) {
+    const { key } = event;
+    if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      if (!event.repeat) onSelect?.(location);
+      return;
+    }
+
+    let rowIndex = strings.findIndex(({ id }) => id === location.stringId);
+    let { fret } = location;
+    switch (portrait ? portraitArrowKeys.get(key) : key) {
+      case "ArrowLeft":
+        fret = Math.max(0, fret - 1);
+        break;
+      case "ArrowRight":
+        fret = Math.min(board.fretCount, fret + 1);
+        break;
+      case "ArrowUp":
+        rowIndex = Math.max(0, rowIndex - 1);
+        break;
+      case "ArrowDown":
+        rowIndex = Math.min(strings.length - 1, rowIndex + 1);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const keyAtDestination = `${strings[rowIndex]!.id}-${fret}`;
+    event.currentTarget.ownerSVGElement
+      ?.querySelector<SVGRectElement>(
+        `[data-fretboard-cell="${keyAtDestination}"]`,
+      )
+      ?.focus({ preventScroll: true });
+  }
+
+  return (
+    <svg
+      viewBox={portrait ? "0 0 240 1248" : "-24 0 1248 240"}
+      role={onSelect ? "group" : "img"}
+      aria-label="Fretboard neck"
+      className={
+        portrait
+          ? "mx-auto block h-[936px] w-[180px] overflow-visible"
+          : "block h-auto w-full overflow-visible"
+      }
+    >
+      <g transform={portrait ? `translate(240 24) rotate(90)` : undefined}>
+        {Array.from({ length: board.fretCount + 1 }, (_, fret) => {
+          const x =
+            fret === 0
+              ? (20 + fretStart) / 2
+              : (fretBoundaries[fret - 1]! + fretBoundaries[fret]!) / 2;
+          return (
+            <text
+              key={fret}
+              data-fret-number={fret}
+              x={x}
+              y="2"
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize="18"
+              fontWeight="700"
+              fill="#30231F"
+            >
+              {fret}
+            </text>
+          );
+        })}
+        <rect data-neck-surface x="20" y="20" width="1160" height="200" fill="#4A2C25" />
+        <rect x="20" y="20" width="32" height="200" fill="#E8DCC2" />
+        {fretBoundaries.map((x, index) => (
+          <line
+            key={index}
+            data-fret-wire={index}
+            x1={x}
+            x2={x}
+            y1="20"
+            y2="220"
+            stroke="#B8B6B2"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+        {landmarkPositions.map(({ fret, x, y }, index) => (
+          <circle
+            key={`${fret}-${index}`}
+            data-landmark-fret={fret}
+            cx={x}
+            cy={y}
+            r="7"
+            fill="#D5C4A1"
+          />
+        ))}
+        {strings.map(({ id, position }) => {
+          const y = stringRows.get(id)!;
+          const strokeWidth = 1 + (position - 1) * 0.5;
+          const openNote = notes.find(
+            (note) => note.stringId === id && note.fret === 0,
+          );
+          const active = openNote !== undefined;
+          const tuningText = openStringLabels.get(`${id}-0`);
+          return (
+            <g key={id}>
+              <circle
+                data-open-string-label
+                data-open-string-id={id}
+                data-active={active}
+                stroke={tonics.has(`${id}-0`) ? "#087F73" : undefined}
+                strokeWidth="4"
+                cx={openStringCenter}
+                cy={y}
+                r="15"
+                fill={
+                  onSelect && isSelected(id, 0)
+                    ? "#F5BC62"
+                    : active
+                      ? "#D5C4A1"
+                      : "#41362E"
+                }
+              />
+              <text
+                x={openStringCenter}
+                y={y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize="18"
+                fill={active ? "#30231F" : "white"}
+              >
+                {!blankMarkers && (openNote?.text ?? tuningText)}
+              </text>
+              <line
+                data-string-id={id}
+                x1="20"
+                x2="1180"
+                y1={y}
+                y2={y}
+                stroke="silver"
+                strokeWidth={strokeWidth}
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          );
+        })}
+        {notes
+          .filter((note) => note.fret > 0)
+          .map(({ stringId, fret, text, x, y }) => (
+            <g
+              key={`${stringId}-${fret}`}
+              data-note-label
+              data-note-string-id={stringId}
+              data-note-fret={fret}
+            >
+              <circle
+                cx={x}
+                cy={y}
+                r="15"
+                fill={
+                  onSelect && isSelected(stringId, fret)
+                    ? "#F5BC62"
+                    : "#D5C4A1"
+                }
+                stroke={tonics.has(`${stringId}-${fret}`) ? "#087F73" : "#33231F"}
+                strokeWidth={tonics.has(`${stringId}-${fret}`) ? 4 : 1}
+              />
+              <text
+                x={x}
+                y={y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize="15"
+                fontWeight="600"
+                fill="#30231F"
+              >
+                {!blankMarkers && text}
+              </text>
+            </g>
+          ))}
+        {onSelect &&
+          Array.from(cells, ([stringId, row]) =>
+            row.map((cell, fret) => (
+              <rect
+                key={`${stringId}-${fret}`}
+                data-fretboard-cell={`${stringId}-${fret}`}
+                x={cell.left}
+                y={cell.top}
+                width={cell.right - cell.left}
+                height={cell.bottom - cell.top}
+                role="button"
+                aria-label={`String ${stringId}, fret ${fret}, ${cellLabels.get(`${stringId}-${fret}`)}`}
+                aria-pressed={isSelected(stringId, fret)}
+                tabIndex={
+                  activeCell.stringId === stringId && activeCell.fret === fret
+                    ? 0
+                    : -1
+                }
+                className="focus-visible:stroke-blue-600 focus-visible:outline-none"
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+                onFocus={(event) => {
+                  setActiveCell({ stringId, fret });
+                  event.currentTarget.scrollIntoView({
+                    block: "nearest",
+                    inline: "nearest",
+                  });
+                }}
+                onKeyDown={(event) => handleCellKey(event, { stringId, fret })}
+                fill="transparent"
+                onClick={() => onSelect({ stringId, fret })}
+              />
+            )),
+          )}
+      </g>
+    </svg>
+  );
+}
+
+export default function FretboardView({
+  labels,
+  reviewMode,
+  ...svgProps
+}: FretboardViewProps) {
+  const notes = positionNoteLabels(labels, cells);
+  const sparse = reviewMode === "sparse";
+
+  return (
+    <>
+      <div
+        role="region"
+        aria-label="Fretboard scroll area"
+        tabIndex={sparse ? undefined : -1}
+        className="mt-auto hidden w-[94%] overflow-x-auto pt-3 md:block lg:w-[72.8%]"
+      >
+        <div className={reviewMode ? "min-w-[920px]" : "min-w-[920px] lg:min-w-0"}>
+          <FretboardSvg {...svgProps} notes={notes} />
+        </div>
+      </div>
+      <div
+        aria-label="Fretboard scroll area"
+        role="region"
+        tabIndex={sparse ? 0 : -1}
+        className="mt-auto h-[72dvh] min-h-0 w-[94%] overflow-y-auto md:hidden"
+      >
+        <FretboardSvg {...svgProps} notes={notes} portrait />
+      </div>
+    </>
+  );
+}

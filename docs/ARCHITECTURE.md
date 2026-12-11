@@ -15,8 +15,8 @@ This document owns system boundaries, data flow and open architectural questions
 | Music Theory | Musical identity, pitch/register/spelling, intervals, collections, formulas, descriptions, supplied voicings and analysis. No instrument or finger assignments. |
 | Fretboard | Explicit string IDs, physical positions, registered tuning, available frets and pitch-location mapping. Location alternatives do not establish a simultaneous chord. |
 | Playability | Reusable geometry and finger contacts, concrete validation, bounded template search, musical matching and reviewed-pattern support. General solving and ergonomic ranking are not implemented. |
-| Application (Next.js) | The page passes the review mode to the React workbench, which owns the board configuration and manual selection state and coordinates domain calls for labels. |
-| UI and renderer (React) | Present results and capture interaction. The SVG draws the neck and labels, manages cell focus and emits string/fret addresses from mouse and keyboard activation. See the [UI roadmap](ui/README.md) for milestone scope. |
+| Application (Next.js) | The [page](../app/page.tsx) passes the review parameter to [FretboardWorkbench](../app/fretboard-workbench.tsx). The workbench coordinates domain calls against the shared board configuration, owns query and selection state, and prepares visible note text, accessible cell names and selection inspector rows. |
+| UI and renderer (React) | [ExplorerControls](../app/explorer-controls.tsx) displays workbench values, manages tab focus and reports user actions. [FretboardView](../app/fretboard-view.tsx) renders both orientations using shared SVG geometry for markers and hit areas, handles scrolling and cell focus, and reports activated string/fret addresses. |
 | Later AI integration | Interprets intent and orchestrates the same capabilities as direct application interaction. It does not own musical rules. |
 | Later audio and evaluation | Make results audible and assess complete outcomes without replacing domain validation. |
 
@@ -66,6 +66,8 @@ User -> AI interpretation -> application/domain operations -> presentation
 These describe logical interactions, not deployment or completed UI integration. A scale display needs note locations; a chord fingering requires additional simultaneous-contact and musical checks. Not every request runs every engine.
 
 For example, root and scale controls can request Music Theory content, map it through Fretboard, and render the results. SVG geometry and pointer handling belong to presentation; screen coordinates do not independently define musical pitch. [Worked examples](onboarding/end-to-end-examples.md) demonstrate the implemented domain paths.
+
+The planned Chord tones view can follow the same path. ExplorerControls can expose root and quality choices, FretboardWorkbench can obtain chord tones from Music Theory and find their locations through Fretboard, and FretboardView can render those markers with the existing focus and hit areas. The workbench is also where view changes coordinate shared selections and preferences. [UI roadmap](ui/README.md#musical-views)
 
 ## Accepted technology foundation
 
